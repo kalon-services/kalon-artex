@@ -1,0 +1,1362 @@
+import crypto from 'node:crypto';
+import type {
+  Asset,
+  Company,
+  ExplorationEdge,
+  ExplorationNode,
+  Finding,
+  FindingRetest,
+  FindingStatus,
+  InterceptRequest,
+  InterceptRule,
+  LLMProfile,
+  ServerLogEntry,
+  Task,
+  TaskActivity,
+  TrafficSnapshot,
+} from '../types.ts';
+
+// MOCKED — in-memory data store replacing PostgreSQL (db/schema.sql) for AI Studio runtime.
+// Data resets when the container restarts.
+
+const nowIso = (offsetMinutes = 0) =>
+  new Date(Date.now() + offsetMinutes * 60_000).toISOString();
+
+const sha256Short = (input: string) =>
+  crypto.createHash('sha256').update(input).digest('hex').slice(0, 16);
+
+export class ArtexStore {
+  companies = new Map<number, Company>();
+  assets = new Map<number, Asset>();
+  tasks = new Map<number, Task>();
+  nodes = new Map<number, ExplorationNode>();
+  edges: ExplorationEdge[] = [];
+  activities: TaskActivity[] = [];
+  findings = new Map<number, Finding>();
+  traffic = new Map<string, TrafficSnapshot>();
+  interceptRules = new Map<number, InterceptRule>();
+  interceptRequests = new Map<number, InterceptRequest>();
+  llmProfiles = new Map<number, LLMProfile>();
+  logs: ServerLogEntry[] = [];
+
+  private nextId = {
+    company: 10,
+    asset: 100,
+    task: 10,
+    node: 200,
+    activity: 500,
+    finding: 50,
+    retest: 20,
+    rule: 30,
+    intercept: 80,
+    profile: 10,
+    log: 100,
+  };
+
+  constructor() {
+    this.seed();
+  }
+
+  private seed() {
+    // 1. Companies & Scope
+    const acme: Company = {
+      id: 1,
+      name: 'Meridian Financial Group',
+      nkey: 'meridian-financial-group',
+      scope_rules: [
+        { kind: 'domain', raw: '*.meridianfin.example', approved_by_operator: true },
+        { kind: 'cidr', raw: '198.51.100.0/24', approved_by_operator: true },
+        { kind: 'domain', raw: 'api.meridianfin.example', approved_by_operator: true },
+      ],
+      created_at: nowIso(-1440),
+    };
+    const helios: Company = {
+      id: 2,
+      name: 'Helios Cloud Labs',
+      nkey: 'helios-cloud-labs',
+      scope_rules: [
+        { kind: 'domain', raw: '*.helioslabs.example', approved_by_operator: true },
+        { kind: 'ip', raw: '203.0.113.42', approved_by_operator: true },
+      ],
+      created_at: nowIso(-720),
+    };
+    this.companies.set(acme.id, acme);
+    this.companies.set(helios.id, helios);
+
+    // 2. LLM Profiles
+    const profiles: LLMProfile[] = [
+      {
+        id: 1,
+        name: 'claude-sonnet-primary',
+        format: 'anthropic',
+        base_url: 'https://api.anthropic.com',
+        model: 'claude-sonnet-4-20250514',
+        api_key_hint: 'sk-ant-***9f2a',
+        context_window_k: 200,
+        thinking_type: 'enabled',
+        reasoning_effort: 'high',
+        is_default: true,
+        priority: 100,
+        pool_exclude: false,
+        streaming: true,
+        health: { status: 'healthy', fails: 0, trips: 0, last_error: '' },
+        created_at: nowIso(-2000),
+      },
+      {
+        id: 2,
+        name: 'openai-gpt4o-worker',
+        format: 'openai-responses',
+        base_url: 'https://api.openai.com/v1',
+        model: 'gpt-4.1',
+        api_key_hint: 'sk-proj-***4c1d',
+        context_window_k: 128,
+        thinking_type: '',
+        reasoning_effort: 'medium',
+        is_default: false,
+        priority: 80,
+        pool_exclude: false,
+        streaming: true,
+        health: { status: 'healthy', fails: 0, trips: 0, last_error: '' },
+        created_at: nowIso(-1800),
+      },
+      {
+        id: 3,
+        name: 'local-ollama-qwen',
+        format: 'ollama',
+        base_url: 'http://127.0.0.1:11434/v1',
+        model: 'qwen2.5-coder:32b',
+        api_key_hint: '(keyless)',
+        context_window_k: 64,
+        thinking_type: 'disabled',
+        reasoning_effort: '',
+        is_default: false,
+        priority: 40,
+        pool_exclude: true,
+        streaming: true,
+        health: { status: 'healthy', fails: 0, trips: 0, last_error: '' },
+        created_at: nowIso(-1200),
+      },
+    ];
+    for (const p of profiles) this.llmProfiles.set(p.id, p);
+
+    // 3. Shared Asset Graph
+    const seedAssets: Asset[] = [
+      {
+        id: 1,
+        type: 'root_domain',
+        company_id: 1,
+        company_source: 'scope',
+        task_ids: [1],
+        domain: 'meridianfin.example',
+        root_domain: 'meridianfin.example',
+        technologies: ['Cloudflare'],
+        tested: true,
+        linked_intents: 1,
+        linked_findings: 0,
+        last_seen: nowIso(-45),
+      },
+      {
+        id: 2,
+        type: 'subdomain',
+        company_id: 1,
+        company_source: 'scope',
+        task_ids: [1],
+        domain: 'api.meridianfin.example',
+        root_domain: 'meridianfin.example',
+        ip: '198.51.100.14',
+        technologies: ['Nginx', 'Go', 'JWT'],
+        tested: true,
+        linked_intents: 3,
+        linked_findings: 2,
+        last_seen: nowIso(-20),
+      },
+      {
+        id: 3,
+        type: 'subdomain',
+        company_id: 1,
+        company_source: 'scope',
+        task_ids: [1],
+        domain: 'portal.meridianfin.example',
+        root_domain: 'meridianfin.example',
+        ip: '198.51.100.18',
+        technologies: ['Next.js', 'OAuth2'],
+        tested: true,
+        linked_intents: 2,
+        linked_findings: 1,
+        last_seen: nowIso(-15),
+      },
+      {
+        id: 4,
+        type: 'service',
+        company_id: 1,
+        company_source: 'scope',
+        task_ids: [1],
+        domain: 'api.meridianfin.example',
+        ip: '198.51.100.14',
+        port: 443,
+        url: 'https://api.meridianfin.example',
+        service_type: 'http',
+        service_name: 'https',
+        status_code: 200,
+        page_title: 'Meridian Partner API v2',
+        technologies: ['Go', 'Chi', 'PostgreSQL'],
+        tested: true,
+        linked_intents: 2,
+        linked_findings: 2,
+        last_seen: nowIso(-10),
+      },
+      {
+        id: 5,
+        type: 'endpoint',
+        company_id: 1,
+        company_source: 'scope',
+        task_ids: [1],
+        domain: 'api.meridianfin.example',
+        url: 'https://api.meridianfin.example/v2/invoices/export',
+        method: 'POST',
+        status_code: 200,
+        technologies: ['WKHTMLTOPDF', 'REST'],
+        tested: true,
+        linked_intents: 1,
+        linked_findings: 1,
+        last_seen: nowIso(-8),
+      },
+      {
+        id: 6,
+        type: 'endpoint',
+        company_id: 1,
+        company_source: 'scope',
+        task_ids: [1],
+        domain: 'api.meridianfin.example',
+        url: 'https://api.meridianfin.example/v2/accounts/{id}/statements',
+        method: 'GET',
+        status_code: 200,
+        technologies: ['JWT', 'REST'],
+        tested: true,
+        linked_intents: 1,
+        linked_findings: 1,
+        last_seen: nowIso(-6),
+      },
+      {
+        id: 7,
+        type: 'endpoint',
+        company_id: 1,
+        company_source: 'scope',
+        task_ids: [1],
+        domain: 'portal.meridianfin.example',
+        url: 'https://portal.meridianfin.example/api/webhooks/test',
+        method: 'POST',
+        status_code: 403,
+        technologies: ['Next.js', 'Webhook'],
+        tested: false,
+        linked_intents: 0,
+        linked_findings: 0,
+        last_seen: nowIso(-12),
+      },
+      {
+        id: 8,
+        type: 'subdomain',
+        company_id: 1,
+        company_source: 'scope',
+        task_ids: [1],
+        domain: 'staging-billing.meridianfin.example',
+        root_domain: 'meridianfin.example',
+        ip: '198.51.100.27',
+        technologies: ['Envoy', 'GraphQL'],
+        tested: false,
+        linked_intents: 0,
+        linked_findings: 0,
+        last_seen: nowIso(-18),
+      },
+      {
+        id: 9,
+        type: 'service',
+        company_id: 2,
+        company_source: 'scope',
+        task_ids: [2],
+        domain: 'auth.helioslabs.example',
+        ip: '203.0.113.42',
+        port: 443,
+        url: 'https://auth.helioslabs.example',
+        service_type: 'http',
+        service_name: 'https',
+        status_code: 200,
+        page_title: 'Helios SSO Gateway',
+        technologies: ['Keycloak', 'OIDC'],
+        tested: true,
+        linked_intents: 2,
+        linked_findings: 1,
+        last_seen: nowIso(-120),
+      },
+    ];
+    for (const a of seedAssets) this.assets.set(a.id, a);
+
+    // 4. Tasks
+    const task1: Task = {
+      id: 1,
+      name: 'Meridian Q4 External API & Portal Pentest',
+      description: 'Assess Meridian Partner API v2 and customer portal for authorization bypass, SSRF, and injection chains.',
+      goal: 'Identify exploitable authentication, tenant-isolation, or server-side request forgery vulnerabilities on *.meridianfin.example with full HTTP traffic receipts.',
+      exploration_id: 1,
+      status: 'running',
+      paused: false,
+      company_id: 1,
+      llm_profile_ids: [1, 2],
+      active_llm_profile_id: 1,
+      llm_rotate: true,
+      target_gate: true,
+      turbo: false,
+      coverage_enabled: true,
+      round_no: 4,
+      budget_tokens: 500000,
+      used_tokens: 148200,
+      budget_turns: 80,
+      used_turns: 23,
+      noise_profile: 'balanced',
+      created_at: nowIso(-90),
+      updated_at: nowIso(-2),
+    };
+    const task2: Task = {
+      id: 2,
+      name: 'Helios SSO Token Verification Audit',
+      description: 'Verify OIDC redirect URI validation and token exchange hardening on auth.helioslabs.example.',
+      goal: 'Test OAuth2/OIDC callback validation and session fixation protections across Helios SSO Gateway.',
+      exploration_id: 2,
+      status: 'done',
+      paused: false,
+      company_id: 2,
+      llm_profile_ids: [1],
+      active_llm_profile_id: 1,
+      llm_rotate: false,
+      target_gate: true,
+      turbo: false,
+      coverage_enabled: true,
+      round_no: 6,
+      budget_tokens: 300000,
+      used_tokens: 112450,
+      budget_turns: 50,
+      used_turns: 19,
+      noise_profile: 'quiet',
+      created_at: nowIso(-360),
+      updated_at: nowIso(-110),
+    };
+    this.tasks.set(task1.id, task1);
+    this.tasks.set(task2.id, task2);
+
+    // 5. Exploration Graph for Task 1
+    const seedNodes: ExplorationNode[] = [
+      {
+        id: 101,
+        exploration_id: 1,
+        kind: 'begin',
+        title: 'Engagement Bootstrap',
+        summary: 'Seeded scope *.meridianfin.example (target gate ON, noise=balanced, multi-LLM rotation ON)',
+        priority: 100,
+        state: 'open',
+        origin: 'system',
+        owner: 'planner',
+        asset_ids: [1],
+        created_at: nowIso(-90),
+        updated_at: nowIso(-90),
+      },
+      {
+        id: 102,
+        exploration_id: 1,
+        kind: 'goal',
+        title: 'Prove tenant isolation & SSRF posture on Partner API v2',
+        summary: 'Verify object-level authorization across account statements and inspect PDF/webhook export handlers.',
+        priority: 95,
+        state: 'open',
+        origin: 'goals',
+        owner: 'planner',
+        asset_ids: [2, 4],
+        created_at: nowIso(-88),
+        updated_at: nowIso(-15),
+      },
+      {
+        id: 103,
+        exploration_id: 1,
+        kind: 'intent',
+        title: 'Enumerate API v2 endpoints & auth headers',
+        summary: 'Crawl OpenAPI hints, inspect JWT claims, and map authenticated routes on api.meridianfin.example.',
+        priority: 90,
+        state: 'done',
+        origin: 'planner',
+        owner: 'worker-1',
+        asset_ids: [2, 4],
+        created_at: nowIso(-85),
+        updated_at: nowIso(-65),
+      },
+      {
+        id: 104,
+        exploration_id: 1,
+        kind: 'fact',
+        title: 'JWT uses tenant_id claim but /v2/accounts/{id}/statements accepts numeric IDs',
+        summary: 'Observed HTTP 200 for sequential account IDs with X-Partner-Token scoped to tenant 4012.',
+        priority: 85,
+        state: 'confirmed',
+        origin: 'worker-1',
+        owner: 'worker-1',
+        asset_ids: [6],
+        created_at: nowIso(-62),
+        updated_at: nowIso(-62),
+      },
+      {
+        id: 105,
+        exploration_id: 1,
+        kind: 'intent',
+        title: 'Test cross-tenant BOLA on /v2/accounts/{id}/statements',
+        summary: 'Replay authenticated statement request with foreign account_id=4019 via recording MITM proxy.',
+        priority: 92,
+        state: 'done',
+        origin: 'planner',
+        owner: 'worker-2',
+        asset_ids: [6],
+        created_at: nowIso(-58),
+        updated_at: nowIso(-44),
+      },
+      {
+        id: 106,
+        exploration_id: 1,
+        kind: 'finding',
+        title: 'Broken Object Level Authorization on Account Statements API',
+        summary: 'Cross-tenant read of financial statement JSON confirmed with POE Level 3 HTTP traffic receipt.',
+        priority: 100,
+        state: 'confirmed',
+        origin: 'worker-2',
+        owner: 'worker-2',
+        asset_ids: [6, 4],
+        created_at: nowIso(-43),
+        updated_at: nowIso(-43),
+      },
+      {
+        id: 107,
+        exploration_id: 1,
+        kind: 'intent',
+        title: 'Probe HTML-to-PDF renderer on /v2/invoices/export for SSRF',
+        summary: 'Submit invoice template referencing internal metadata & loopback callback to verify egress isolation.',
+        priority: 88,
+        state: 'done',
+        origin: 'planner',
+        owner: 'worker-1',
+        asset_ids: [5],
+        created_at: nowIso(-35),
+        updated_at: nowIso(-18),
+      },
+      {
+        id: 108,
+        exploration_id: 1,
+        kind: 'finding',
+        title: 'Server-Side Request Forgery via Invoice PDF Export Renderer',
+        summary: 'wkhtmltopdf fetches arbitrary internal URLs embedded in logo_url and embeds response content in PDF.',
+        priority: 98,
+        state: 'confirmed',
+        origin: 'worker-1',
+        owner: 'worker-1',
+        asset_ids: [5, 4],
+        created_at: nowIso(-17),
+        updated_at: nowIso(-17),
+      },
+      {
+        id: 109,
+        exploration_id: 1,
+        kind: 'intent',
+        title: 'Audit webhook test endpoint on portal.meridianfin.example',
+        summary: 'Waiting on operator target approval to probe staging-billing & portal webhook handler.',
+        priority: 75,
+        state: 'running',
+        origin: 'planner',
+        owner: 'worker-2',
+        asset_ids: [3, 7],
+        created_at: nowIso(-10),
+        updated_at: nowIso(-3),
+      },
+      {
+        id: 110,
+        exploration_id: 1,
+        kind: 'hint',
+        title: 'Untested subdomain: staging-billing.meridianfin.example',
+        summary: 'Coverage ledger detected GraphQL introspection candidate not yet covered by any intent.',
+        priority: 70,
+        state: 'active',
+        origin: 'coverage',
+        owner: 'planner',
+        asset_ids: [8],
+        created_at: nowIso(-6),
+        updated_at: nowIso(-6),
+      },
+      // Task 2 minimal graph
+      {
+        id: 120,
+        exploration_id: 2,
+        kind: 'goal',
+        title: 'Audit OIDC redirect_uri & callback handling',
+        summary: 'Goal met: open redirect chained to authorization code leakage documented and verified.',
+        priority: 95,
+        state: 'met',
+        origin: 'goals',
+        owner: 'planner',
+        asset_ids: [9],
+        created_at: nowIso(-355),
+        updated_at: nowIso(-115),
+      },
+      {
+        id: 121,
+        exploration_id: 2,
+        kind: 'finding',
+        title: 'Wildcard Subdomain Match Bypass in OIDC redirect_uri',
+        summary: 'Prefix validation allowed redirect_uri=https://auth.helioslabs.example.attacker.test',
+        priority: 90,
+        state: 'confirmed',
+        origin: 'worker-1',
+        owner: 'worker-1',
+        asset_ids: [9],
+        created_at: nowIso(-140),
+        updated_at: nowIso(-120),
+      },
+    ];
+    for (const n of seedNodes) this.nodes.set(n.id, n);
+
+    this.edges = [
+      { src_id: 101, dst_id: 102, rel: 'spawns' },
+      { src_id: 102, dst_id: 103, rel: 'spawns' },
+      { src_id: 103, dst_id: 104, rel: 'yields' },
+      { src_id: 104, dst_id: 105, rel: 'derived_from' },
+      { src_id: 105, dst_id: 106, rel: 'proves' },
+      { src_id: 102, dst_id: 107, rel: 'spawns' },
+      { src_id: 107, dst_id: 108, rel: 'proves' },
+      { src_id: 102, dst_id: 109, rel: 'spawns' },
+      { src_id: 110, dst_id: 109, rel: 'derived_from' },
+      { src_id: 120, dst_id: 121, rel: 'proves' },
+    ];
+
+    // 6. Traffic Evidence Snapshots (MITM Proxy + Extension)
+    const snap1Req = `GET /v2/accounts/4019/statements?period=2026-Q3 HTTP/1.1\nHost: api.meridianfin.example\nAuthorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.tenant4012\nX-ARTEX-Trace: intent-105\nAccept: application/json`;
+    const snap1Resp = `HTTP/1.1 200 OK\nContent-Type: application/json\nX-Request-Id: req_94a2b81f\nCache-Control: no-store`;
+    const snap1Body = JSON.stringify(
+      {
+        account_id: 4019,
+        tenant_name: 'Northstar Logistics LLC',
+        iban_masked: 'DE89 **** **** **** 0130 00',
+        closing_balance_usd: 418920.55,
+        exported_by_claim: 'tenant_4012',
+      },
+      null,
+      2
+    );
+
+    const snap2Req = `POST /v2/invoices/export HTTP/1.1\nHost: api.meridianfin.example\nAuthorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.tenant4012\nContent-Type: application/json`;
+    const snap2ReqBody = JSON.stringify(
+      {
+        invoice_id: 'INV-2026-8841',
+        format: 'pdf',
+        logo_url: 'http://169.254.169.254/latest/meta-data/iam/security-credentials/',
+      },
+      null,
+      2
+    );
+    const snap2Resp = `HTTP/1.1 200 OK\nContent-Type: application/pdf\nX-Renderer: wkhtmltopdf 0.12.6\nContent-Length: 48210`;
+    const snap2Body = `%PDF-1.4\n% [Extracted text stream by ARTEX verifier]\nmeridian-prod-worker-role\n{"Code":"Success","Type":"AWS-HMAC","AccessKeyId":"ASIA***REDACTED***"}`;
+
+    const snap3Req = `GET /realms/helios/protocol/openid-connect/auth?client_id=portal&redirect_uri=https://auth.helioslabs.example.evil.test/cb&response_type=code HTTP/1.1\nHost: auth.helioslabs.example\nAccept: text/html`;
+    const snap3Resp = `HTTP/1.1 302 Found\nLocation: https://auth.helioslabs.example.evil.test/cb?code=4d9f1a8c2e7b\nSet-Cookie: KEYCLOAK_SESSION=helios/8a91c; HttpOnly; Secure`;
+
+    const snapshots: TrafficSnapshot[] = [
+      {
+        id: 'snap_bola_4019',
+        source_traffic_id: 'tr_000841',
+        captured_at: nowIso(-44),
+        url: 'https://api.meridianfin.example/v2/accounts/4019/statements?period=2026-Q3',
+        method: 'GET',
+        status: 200,
+        content_type: 'application/json',
+        req_head: snap1Req,
+        req_body: '',
+        resp_head: snap1Resp,
+        resp_body: snap1Body,
+        req_hash: sha256Short(snap1Req),
+        resp_hash: sha256Short(snap1Resp + snap1Body),
+        task_id: 1,
+        source: 'mitm_proxy',
+      },
+      {
+        id: 'snap_ssrf_pdf',
+        source_traffic_id: 'tr_000869',
+        captured_at: nowIso(-18),
+        url: 'https://api.meridianfin.example/v2/invoices/export',
+        method: 'POST',
+        status: 200,
+        content_type: 'application/pdf',
+        req_head: snap2Req,
+        req_body: snap2ReqBody,
+        resp_head: snap2Resp,
+        resp_body: snap2Body,
+        req_hash: sha256Short(snap2Req + snap2ReqBody),
+        resp_hash: sha256Short(snap2Resp + snap2Body),
+        task_id: 1,
+        source: 'mitm_proxy',
+      },
+      {
+        id: 'snap_oidc_redir',
+        source_traffic_id: 'tr_000412',
+        captured_at: nowIso(-141),
+        url: 'https://auth.helioslabs.example/realms/helios/protocol/openid-connect/auth',
+        method: 'GET',
+        status: 302,
+        content_type: 'text/html',
+        req_head: snap3Req,
+        req_body: '',
+        resp_head: snap3Resp,
+        resp_body: '',
+        req_hash: sha256Short(snap3Req),
+        resp_hash: sha256Short(snap3Resp),
+        task_id: 2,
+        source: 'extension',
+      },
+    ];
+    for (const s of snapshots) this.traffic.set(s.id, s);
+
+    // 7. Findings with Evidence Bindings & Retests
+    const seedFindings: Finding[] = [
+      {
+        id: 1,
+        task_id: 1,
+        node_id: 106,
+        vulnclass: 'CWE-639: Broken Object Level Authorization (IDOR)',
+        name: 'Cross-Tenant Account Statement Disclosure via Numeric Account ID',
+        severity: 'critical',
+        summary:
+          'Authenticated users scoped to tenant_id=4012 can read arbitrary financial statements belonging to other tenants by substituting the numeric {id} path parameter on GET /v2/accounts/{id}/statements.',
+        evidence:
+          'Response body verbatim quote: `"account_id": 4019, "tenant_name": "Northstar Logistics LLC", "exported_by_claim": "tenant_4012"`',
+        worker: 'worker-2',
+        asset_ids: [6, 4],
+        status: 'confirmed',
+        report_state: 'submitted',
+        poe_level: 3,
+        verification_status: 'verified',
+        verification_note: 'Machine-verified against bound snapshot snap_bola_4019 (gzip decoded, verbatim quote matched).',
+        counterevidence: 'Tested invalid/negative IDs (-1, 0) which returned 404; UUID format was rejected with 400.',
+        confidence_rationale: 'Direct HTTP 200 return of distinct tenant PII and financial balances under an unprivileged JWT.',
+        report: `## Summary\nGET \`/v2/accounts/{id}/statements\` verifies JWT authenticity but fails to enforce ownership between the caller's \`tenant_id\` claim and the requested \`account_id\`.\n\n## Reproduction\n1. Authenticate as tenant \`4012\`.\n2. Issue \`GET /v2/accounts/4019/statements?period=2026-Q3\`.\n3. Observe HTTP 200 containing Northstar Logistics LLC balance records.\n\n## Remediation\nScope all statement queries with \`WHERE id = $1 AND tenant_id = $2\` derived strictly from the signed JWT claim.`,
+        traffic_snapshot_ids: ['snap_bola_4019'],
+        retests: [
+          {
+            id: 1,
+            finding_id: 1,
+            status: 'completed',
+            verdict: 'reproduced',
+            notes: 'Replayed against staging hotfix build #418',
+            summary: 'Endpoint still returned HTTP 200 for account_id=4019.',
+            created_at: nowIso(-25),
+            finished_at: nowIso(-24),
+          },
+        ],
+        created_at: nowIso(-43),
+      },
+      {
+        id: 2,
+        task_id: 1,
+        node_id: 108,
+        vulnclass: 'CWE-918: Server-Side Request Forgery (SSRF)',
+        name: 'SSRF to Cloud Instance Metadata via Invoice PDF Export',
+        severity: 'high',
+        summary:
+          'POST /v2/invoices/export passes caller-supplied logo_url directly into wkhtmltopdf without egress filtering or IMDSv2 enforcement, exposing IAM role metadata inside the rendered PDF.',
+        evidence:
+          'PDF text stream contained `meridian-prod-worker-role` and `AWS-HMAC` metadata response from 169.254.169.254.',
+        worker: 'worker-1',
+        asset_ids: [5, 4],
+        status: 'in_progress',
+        report_state: 'none',
+        poe_level: 3,
+        verification_status: 'verified',
+        verification_note: 'Bound to snap_ssrf_pdf; response hash pinned and redacted at rest.',
+        counterevidence: 'file:///etc/passwd was blocked by wkhtmltopdf --disable-local-file-access.',
+        confidence_rationale: 'Observed live HTTP fetch to link-local metadata endpoint reflected in returned PDF stream.',
+        report: `## Summary\nThe invoice export service renders user-provided \`logo_url\` references server-side using \`wkhtmltopdf 0.12.6\`.\n\n## Remediation\nEnforce IMDSv2 (hop limit 1), resolve DNS with pinned egress validation rejecting RFC1918/link-local ranges, and allowlist static asset origins.`,
+        traffic_snapshot_ids: ['snap_ssrf_pdf'],
+        retests: [],
+        created_at: nowIso(-17),
+      },
+      {
+        id: 3,
+        task_id: 2,
+        node_id: 121,
+        vulnclass: 'CWE-601: OAuth2 Redirect URI Validation Bypass',
+        name: 'OIDC Authorization Code Leakage via Prefix Redirect Match',
+        severity: 'medium',
+        summary:
+          'Helios SSO Gateway validates redirect_uri with an unanchored prefix check, permitting subdomains like auth.helioslabs.example.evil.test to receive valid authorization codes.',
+        evidence: 'HTTP 302 Location header redirected with `?code=4d9f1a8c2e7b` to attacker-controlled suffix.',
+        worker: 'worker-1',
+        asset_ids: [9],
+        status: 'fixed',
+        report_state: 'accepted',
+        poe_level: 2,
+        verification_status: 'verified',
+        verification_note: 'Verified from browser extension capture snap_oidc_redir.',
+        counterevidence: 'Arbitrary third-party origins without the prefix were rejected with invalid_redirect_uri.',
+        confidence_rationale: '302 redirect issued live authorization code to external domain.',
+        report: `## Summary\nExact string comparison was replaced with a prefix match in client configuration.\n\n## Remediation\nConfigure exact redirect_uri entries in Keycloak client settings and enforce PKCE (S256).`,
+        traffic_snapshot_ids: ['snap_oidc_redir'],
+        retests: [
+          {
+            id: 2,
+            finding_id: 3,
+            status: 'completed',
+            verdict: 'fixed',
+            notes: 'Verified after Keycloak client allowlist update',
+            summary: 'SSO gateway now returns 400 invalid_redirect_uri.',
+            created_at: nowIso(-115),
+            finished_at: nowIso(-114),
+          },
+        ],
+        created_at: nowIso(-140),
+      },
+    ];
+    for (const f of seedFindings) this.findings.set(f.id, f);
+
+    // 8. Interception Rules & Pending Requests (PreToolUse Gate)
+    const rules: InterceptRule[] = [
+      {
+        id: 1,
+        name: 'Require operator approval for active SQLMap runs',
+        enabled: true,
+        priority: 100,
+        match_target: 'tool_input',
+        match_type: 'argv',
+        pattern: '["sqlmap"]',
+        action: 'ask',
+        message: 'High-noise active exploitation tool requires human sign-off',
+        timeout_enabled: true,
+        timeout_seconds: 120,
+        timeout_action: 'deny',
+        created_at: nowIso(-1000),
+      },
+      {
+        id: 2,
+        name: 'Deny destructive filesystem mutations',
+        enabled: true,
+        priority: 200,
+        match_target: 'tool_input',
+        match_type: 'regex',
+        pattern: '\\b(rm\\s+-rf|mkfs|dd\\s+if=)\\b',
+        action: 'deny',
+        message: 'Blocked destructive shell command by global policy',
+        timeout_enabled: false,
+        timeout_seconds: 0,
+        timeout_action: 'deny',
+        created_at: nowIso(-1000),
+      },
+      {
+        id: 3,
+        name: 'Allow passive HTTPX fingerprinting',
+        enabled: true,
+        priority: 50,
+        match_target: 'tool_input',
+        match_type: 'argv',
+        pattern: '["httpx","-silent"]',
+        action: 'allow',
+        message: 'Low-noise passive probing pre-approved',
+        timeout_enabled: false,
+        timeout_seconds: 0,
+        timeout_action: 'deny',
+        created_at: nowIso(-900),
+      },
+    ];
+    for (const r of rules) this.interceptRules.set(r.id, r);
+
+    const requests: InterceptRequest[] = [
+      {
+        id: 1,
+        rule_id: null,
+        task_id: 1,
+        agent_name: 'worker-2',
+        tool_name: 'webfetch',
+        tool_input: {
+          url: 'https://staging-billing.meridianfin.example/graphql',
+          method: 'POST',
+          resolved_ips: ['198.51.100.27'],
+        },
+        target_key: 'staging-billing.meridianfin.example:443',
+        status: 'pending',
+        decision_source: '',
+        decided_by: '',
+        reason: 'Target gate: first outbound probe to staging-billing.meridianfin.example:443 (pinned IP 198.51.100.27)',
+        decided_at: null,
+        created_at: nowIso(-3),
+      },
+      {
+        id: 2,
+        rule_id: 1,
+        task_id: 1,
+        agent_name: 'worker-1',
+        tool_name: 'bash',
+        tool_input: {
+          command: 'sqlmap -u "https://portal.meridianfin.example/api/webhooks/test" --batch --level=2 --risk=1',
+          argv_prefix: ['sqlmap'],
+        },
+        target_key: null,
+        status: 'pending',
+        decision_source: '',
+        decided_by: '',
+        reason: 'Matched argv rule #1: High-noise active exploitation tool requires human sign-off',
+        decided_at: null,
+        created_at: nowIso(-1),
+      },
+      {
+        id: 3,
+        rule_id: 3,
+        task_id: 1,
+        agent_name: 'worker-1',
+        tool_name: 'bash',
+        tool_input: {
+          command: 'httpx -silent -title -tech-detect -u https://api.meridianfin.example',
+          argv_prefix: ['httpx', '-silent'],
+        },
+        target_key: null,
+        status: 'allowed',
+        decision_source: 'rule',
+        decided_by: 'rule',
+        reason: 'Matched argv rule #3: Low-noise passive probing pre-approved',
+        decided_at: nowIso(-80),
+        created_at: nowIso(-80),
+      },
+      {
+        id: 4,
+        rule_id: null,
+        task_id: 1,
+        agent_name: 'worker-2',
+        tool_name: 'http_request',
+        tool_input: {
+          url: 'https://api.meridianfin.example/v2/accounts/4019/statements',
+          resolved_ips: ['198.51.100.14'],
+        },
+        target_key: 'api.meridianfin.example:443',
+        status: 'allowed',
+        decision_source: 'human',
+        decided_by: 'human',
+        reason: 'Operator pinned api.meridianfin.example:443 -> [198.51.100.14]',
+        decided_at: nowIso(-55),
+        created_at: nowIso(-56),
+      },
+    ];
+    for (const req of requests) this.interceptRequests.set(req.id, req);
+
+    // 9. Activity Log for Task 1
+    this.activities = [
+      {
+        id: 1,
+        exploration_id: 1,
+        node_id: 103,
+        worker: 'planner',
+        kind: 'plan',
+        is_error: false,
+        summary: 'Round 1: Dispatched API enumeration intent against api.meridianfin.example',
+        detail: 'Coverage denominator: 8 in-scope assets. Selected claude-sonnet-primary (rotation active).',
+        input_tokens: 18400,
+        output_tokens: 1120,
+        cache_read_tokens: 12000,
+        created_at: nowIso(-85),
+      },
+      {
+        id: 2,
+        exploration_id: 1,
+        node_id: 105,
+        worker: 'worker-2',
+        kind: 'tool_use',
+        tool: 'http_request',
+        is_error: false,
+        summary: 'GET https://api.meridianfin.example/v2/accounts/4019/statements (200 OK)',
+        detail: 'Proxied via recording MITM (:8788). Captured snapshot snap_bola_4019.',
+        input_tokens: 24100,
+        output_tokens: 1850,
+        cache_read_tokens: 16200,
+        created_at: nowIso(-44),
+      },
+      {
+        id: 3,
+        exploration_id: 1,
+        node_id: 106,
+        worker: 'worker-2',
+        kind: 'result',
+        tool: 'record_finding',
+        is_error: false,
+        summary: 'Recorded CRITICAL finding #1 (BOLA) with POE Level 3 traffic binding',
+        detail: 'Linked assets [6, 4] and evidence snapshot snap_bola_4019.',
+        input_tokens: 19200,
+        output_tokens: 2340,
+        cache_read_tokens: 14100,
+        created_at: nowIso(-43),
+      },
+      {
+        id: 4,
+        exploration_id: 1,
+        node_id: 108,
+        worker: 'worker-1',
+        kind: 'result',
+        tool: 'record_finding',
+        is_error: false,
+        summary: 'Recorded HIGH finding #2 (SSRF via wkhtmltopdf) with POE Level 3 binding',
+        detail: 'Linked assets [5, 4] and evidence snapshot snap_ssrf_pdf.',
+        input_tokens: 31400,
+        output_tokens: 2680,
+        cache_read_tokens: 22000,
+        created_at: nowIso(-17),
+      },
+      {
+        id: 5,
+        exploration_id: 1,
+        node_id: 109,
+        worker: 'worker-2',
+        kind: 'gate',
+        tool: 'webfetch',
+        is_error: false,
+        summary: 'Paused at Target Gate awaiting approval for staging-billing.meridianfin.example:443',
+        detail: 'Created intercept_pending #1; dialer pin ready on 198.51.100.27.',
+        input_tokens: 8900,
+        output_tokens: 540,
+        cache_read_tokens: 6100,
+        created_at: nowIso(-3),
+      },
+    ];
+
+    // 10. Server Logs
+    this.logs = [
+      {
+        id: 1,
+        created_at: nowIso(-91),
+        level: 'info',
+        tag: 'config',
+        text: 'ARTEX Node.js runtime booted on 0.0.0.0:3000 (in-memory store active; PostgreSQL mocked)',
+      },
+      {
+        id: 2,
+        created_at: nowIso(-90),
+        level: 'info',
+        tag: 'engine',
+        text: 'Started planner + 2 worker loops for task #1 (multi-LLM rotation: claude-sonnet-primary, openai-gpt4o-worker)',
+      },
+      {
+        id: 3,
+        created_at: nowIso(-44),
+        level: 'info',
+        tag: 'evidence',
+        text: 'Archived traffic snapshot snap_bola_4019 (sha256 verified) and bound to finding #1',
+      },
+      {
+        id: 4,
+        created_at: nowIso(-17),
+        level: 'info',
+        tag: 'evidence',
+        text: 'Archived traffic snapshot snap_ssrf_pdf and bound to finding #2',
+      },
+      {
+        id: 5,
+        created_at: nowIso(-3),
+        level: 'warn',
+        tag: 'intercept',
+        text: 'Pending human decision for intercept #1 (target staging-billing.meridianfin.example:443) and #2 (argv ["sqlmap"])',
+      },
+    ];
+  }
+
+  addLog(level: ServerLogEntry['level'], tag: string, text: string) {
+    const entry: ServerLogEntry = {
+      id: ++this.nextId.log,
+      created_at: nowIso(),
+      level,
+      tag,
+      text,
+    };
+    this.logs.unshift(entry);
+    if (this.logs.length > 200) this.logs.pop();
+    return entry;
+  }
+
+  createTask(input: {
+    name: string;
+    description: string;
+    goal: string;
+    company_id?: number | null;
+    llm_profile_ids?: number[];
+    llm_rotate?: boolean;
+    target_gate?: boolean;
+    turbo?: boolean;
+    noise_profile?: Task['noise_profile'];
+  }): Task {
+    const id = ++this.nextId.task;
+    const profileIds = input.llm_profile_ids?.length ? input.llm_profile_ids : [1];
+    const task: Task = {
+      id,
+      name: input.name.trim() || `Assessment Task #${id}`,
+      description: input.description.trim() || input.goal.trim(),
+      goal: input.goal.trim(),
+      exploration_id: id,
+      status: 'running',
+      paused: false,
+      company_id: input.company_id ?? null,
+      llm_profile_ids: profileIds,
+      active_llm_profile_id: profileIds[0] ?? null,
+      llm_rotate: Boolean(input.llm_rotate),
+      target_gate: input.target_gate ?? true,
+      turbo: Boolean(input.turbo),
+      coverage_enabled: true,
+      round_no: 1,
+      budget_tokens: 400000,
+      used_tokens: 4200,
+      budget_turns: 60,
+      used_turns: 1,
+      noise_profile: input.noise_profile ?? 'balanced',
+      created_at: nowIso(),
+      updated_at: nowIso(),
+    };
+    this.tasks.set(id, task);
+
+    // Seed initial begin + goal nodes
+    const beginId = ++this.nextId.node;
+    const goalId = ++this.nextId.node;
+    this.nodes.set(beginId, {
+      id: beginId,
+      exploration_id: id,
+      kind: 'begin',
+      title: 'Engagement Bootstrap',
+      summary: `Initialized task #${id} (target_gate=${task.target_gate}, turbo=${task.turbo})`,
+      priority: 100,
+      state: 'open',
+      origin: 'system',
+      owner: 'planner',
+      asset_ids: [],
+      created_at: nowIso(),
+      updated_at: nowIso(),
+    });
+    this.nodes.set(goalId, {
+      id: goalId,
+      exploration_id: id,
+      kind: 'goal',
+      title: task.goal.slice(0, 96),
+      summary: task.goal,
+      priority: 95,
+      state: 'open',
+      origin: 'goals',
+      owner: 'planner',
+      asset_ids: [],
+      created_at: nowIso(),
+      updated_at: nowIso(),
+    });
+    this.edges.push({ src_id: beginId, dst_id: goalId, rel: 'spawns' });
+    this.activities.unshift({
+      id: ++this.nextId.activity,
+      exploration_id: id,
+      node_id: goalId,
+      worker: 'planner',
+      kind: 'plan',
+      is_error: false,
+      summary: `Goal decomposition complete for "${task.name}"`,
+      detail: task.goal,
+      input_tokens: 3100,
+      output_tokens: 1100,
+      cache_read_tokens: 0,
+      created_at: nowIso(),
+    });
+    this.addLog('info', 'engine', `Created and started task #${id}: ${task.name}`);
+    return task;
+  }
+
+  simulatePlannerRound(taskId: number) {
+    const task = this.tasks.get(taskId);
+    if (!task) return null;
+
+    task.round_no += 1;
+    task.used_turns += 2;
+    task.used_tokens = Math.min(task.budget_tokens, task.used_tokens + 14600);
+    task.updated_at = nowIso();
+    if (task.status === 'created' || task.status === 'paused') {
+      task.status = 'running';
+      task.paused = false;
+    }
+
+    // Rotate active LLM profile if multi-LLM rotation is enabled
+    if (task.llm_rotate && task.llm_profile_ids.length > 1) {
+      const idx = task.llm_profile_ids.indexOf(task.active_llm_profile_id ?? -1);
+      task.active_llm_profile_id =
+        task.llm_profile_ids[(idx + 1) % task.llm_profile_ids.length];
+    }
+
+    const taskNodes = Array.from(this.nodes.values()).filter(
+      (n) => n.exploration_id === task.exploration_id
+    );
+    const goalNode = taskNodes.find((n) => n.kind === 'goal') ?? taskNodes[0];
+
+    // Pick an untested asset in this company or create a new discovered endpoint
+    const untestedAsset = Array.from(this.assets.values()).find(
+      (a) => (!task.company_id || a.company_id === task.company_id) && !a.tested
+    );
+
+    let targetAsset = untestedAsset;
+    if (!targetAsset) {
+      const assetId = ++this.nextId.asset;
+      targetAsset = {
+        id: assetId,
+        type: 'endpoint',
+        company_id: task.company_id,
+        company_source: 'scope',
+        task_ids: [task.id],
+        domain: 'api.meridianfin.example',
+        url: `https://api.meridianfin.example/v2/internal/debug-round-${task.round_no}`,
+        method: 'GET',
+        status_code: 200,
+        technologies: ['Go', 'REST'],
+        tested: true,
+        linked_intents: 1,
+        linked_findings: 0,
+        last_seen: nowIso(),
+      };
+      this.assets.set(assetId, targetAsset);
+    } else {
+      targetAsset.tested = true;
+      targetAsset.linked_intents += 1;
+      targetAsset.last_seen = nowIso();
+      if (!targetAsset.task_ids.includes(task.id)) {
+        targetAsset.task_ids.push(task.id);
+      }
+    }
+
+    const intentId = ++this.nextId.node;
+    const factId = ++this.nextId.node;
+    const workerName = task.round_no % 2 === 0 ? 'worker-2' : 'worker-1';
+
+    const targetLabel = targetAsset.url || targetAsset.domain || `asset-${targetAsset.id}`;
+    const intentNode: ExplorationNode = {
+      id: intentId,
+      exploration_id: task.exploration_id,
+      kind: 'intent',
+      title: `Round ${task.round_no}: Probe ${targetLabel}`,
+      summary: `Planner dispatched ${workerName} to verify auth boundary, headers, and input handling on ${targetLabel}.`,
+      priority: 82,
+      state: 'done',
+      origin: 'planner',
+      owner: workerName,
+      asset_ids: [targetAsset.id],
+      created_at: nowIso(),
+      updated_at: nowIso(),
+    };
+    const factNode: ExplorationNode = {
+      id: factId,
+      exploration_id: task.exploration_id,
+      kind: 'fact',
+      title: `Observed response telemetry on ${targetLabel}`,
+      summary: `Captured HTTP exchange via recording proxy; verified security headers and recorded trace for cross-worker search.`,
+      priority: 76,
+      state: 'confirmed',
+      origin: workerName,
+      owner: workerName,
+      asset_ids: [targetAsset.id],
+      created_at: nowIso(),
+      updated_at: nowIso(),
+    };
+
+    this.nodes.set(intentId, intentNode);
+    this.nodes.set(factId, factNode);
+    if (goalNode) {
+      this.edges.push({ src_id: goalNode.id, dst_id: intentId, rel: 'spawns' });
+    }
+    this.edges.push({ src_id: intentId, dst_id: factId, rel: 'yields' });
+
+    // Record a traffic capture for this probe
+    const snapId = `snap_r${task.id}_${task.round_no}_${Date.now().toString(36).slice(-4)}`;
+    const probeUrl = targetAsset.url || `https://${targetAsset.domain || 'target.example'}/`;
+    const reqHead = `GET ${new URL(probeUrl).pathname} HTTP/1.1\nHost: ${new URL(probeUrl).host}\nX-ARTEX-Round: ${task.round_no}\nAccept: application/json`;
+    const respHead = `HTTP/1.1 200 OK\nContent-Type: application/json\nX-Frame-Options: DENY`;
+    const respBody = JSON.stringify(
+      { ok: true, probed_by: workerName, round: task.round_no, asset_id: targetAsset.id },
+      null,
+      2
+    );
+    this.traffic.set(snapId, {
+      id: snapId,
+      source_traffic_id: `tr_${Date.now().toString().slice(-6)}`,
+      captured_at: nowIso(),
+      url: probeUrl,
+      method: targetAsset.method || 'GET',
+      status: 200,
+      content_type: 'application/json',
+      req_head: reqHead,
+      req_body: '',
+      resp_head: respHead,
+      resp_body: respBody,
+      req_hash: sha256Short(reqHead),
+      resp_hash: sha256Short(respHead + respBody),
+      task_id: task.id,
+      source: 'mitm_proxy',
+    });
+
+    this.activities.unshift({
+      id: ++this.nextId.activity,
+      exploration_id: task.exploration_id,
+      node_id: factId,
+      worker: workerName,
+      kind: 'tool_result',
+      tool: 'http_request',
+      is_error: false,
+      summary: `Round ${task.round_no}: ${workerName} probed ${targetLabel} and captured ${snapId}`,
+      detail: `Active LLM profile #${task.active_llm_profile_id}. Updated coverage graph for asset #${targetAsset.id}.`,
+      input_tokens: 11200,
+      output_tokens: 3400,
+      cache_read_tokens: 7800,
+      created_at: nowIso(),
+    });
+
+    // If Turbo is ON, auto-approve any pending requests for this task
+    if (task.turbo) {
+      for (const req of this.interceptRequests.values()) {
+        if (req.task_id === task.id && req.status === 'pending') {
+          req.status = 'allowed';
+          req.decision_source = 'turbo';
+          req.decided_by = 'turbo';
+          req.decided_at = nowIso();
+          req.reason = `${req.reason} (auto-approved by task Turbo mode)`;
+        }
+      }
+    }
+
+    this.addLog(
+      'info',
+      'planner',
+      `Task #${task.id} completed round ${task.round_no} (${workerName} -> ${targetLabel})`
+    );
+    return { task, intentNode, factNode, asset: targetAsset, snapshotId: snapId };
+  }
+
+  decideIntercept(id: number, decision: 'allowed' | 'denied', reason?: string) {
+    const req = this.interceptRequests.get(id);
+    if (!req) return null;
+    req.status = decision;
+    req.decision_source = 'human';
+    req.decided_by = 'human';
+    req.decided_at = nowIso();
+    if (reason) req.reason = reason;
+    this.addLog(
+      'info',
+      'intercept',
+      `Operator ${decision} intercept #${id} (${req.tool_name}${req.target_key ? ` -> ${req.target_key}` : ''})`
+    );
+    return req;
+  }
+
+  createInterceptRule(input: Omit<InterceptRule, 'id' | 'created_at'>): InterceptRule {
+    const id = ++this.nextId.rule;
+    const rule: InterceptRule = {
+      ...input,
+      id,
+      created_at: nowIso(),
+    };
+    this.interceptRules.set(id, rule);
+    this.addLog('info', 'intercept', `Created ${rule.action} rule #${id} (${rule.match_type}: ${rule.pattern})`);
+    return rule;
+  }
+
+  createAsset(input: Partial<Asset> & { type: Asset['type'] }): Asset {
+    const id = ++this.nextId.asset;
+    const asset: Asset = {
+      id,
+      type: input.type,
+      company_id: input.company_id ?? 1,
+      company_source: 'explicit',
+      task_ids: input.task_ids ?? [],
+      domain: input.domain,
+      root_domain: input.root_domain ?? input.domain,
+      ip: input.ip,
+      port: input.port,
+      url: input.url,
+      method: input.method,
+      service_type: input.service_type,
+      service_name: input.service_name,
+      status_code: input.status_code,
+      page_title: input.page_title,
+      technologies: input.technologies ?? [],
+      tested: false,
+      linked_intents: 0,
+      linked_findings: 0,
+      last_seen: nowIso(),
+    };
+    this.assets.set(id, asset);
+    this.addLog('info', 'assets', `Added ${asset.type} asset #${id} (${asset.url || asset.domain || asset.ip})`);
+    return asset;
+  }
+
+  updateFinding(
+    id: number,
+    patch: Partial<Pick<Finding, 'status' | 'report_state' | 'verification_status' | 'verification_note' | 'report'>>
+  ) {
+    const finding = this.findings.get(id);
+    if (!finding) return null;
+    if (patch.status) finding.status = patch.status as FindingStatus;
+    if (patch.report_state) finding.report_state = patch.report_state;
+    if (patch.verification_status) finding.verification_status = patch.verification_status;
+    if (patch.verification_note !== undefined) finding.verification_note = patch.verification_note;
+    if (patch.report !== undefined) finding.report = patch.report;
+    this.addLog('info', 'findings', `Updated finding #${id} (status=${finding.status}, report=${finding.report_state})`);
+    return finding;
+  }
+
+  retestFinding(id: number, notes: string) {
+    const finding = this.findings.get(id);
+    if (!finding) return null;
+    const retestId = ++this.nextId.retest;
+    const verdict: FindingRetest['verdict'] =
+      finding.status === 'fixed' ? 'fixed' : 'reproduced';
+    const retest: FindingRetest = {
+      id: retestId,
+      finding_id: id,
+      status: 'completed',
+      verdict,
+      notes: notes || 'Operator-triggered retester verification',
+      summary:
+        verdict === 'fixed'
+          ? 'Retester replayed bound request; target rejected exploit payload.'
+          : 'Retester replayed bound HTTP evidence; vulnerability remains reproducible.',
+      created_at: nowIso(),
+      finished_at: nowIso(),
+    };
+    finding.retests.unshift(retest);
+    this.addLog('info', 'retester', `Completed retest #${retestId} for finding #${id}: verdict=${verdict}`);
+    return retest;
+  }
+
+  replayTraffic(snapshotId: string) {
+    const orig = this.traffic.get(snapshotId);
+    if (!orig) return null;
+    const replayId = `snap_replay_${Date.now().toString(36)}`;
+    const copy: TrafficSnapshot = {
+      ...orig,
+      id: replayId,
+      source_traffic_id: `tr_replay_${Date.now().toString().slice(-5)}`,
+      captured_at: nowIso(),
+      source: 'replay',
+      resp_head: `${orig.resp_head}\nX-ARTEX-Replayed-From: ${orig.id}`,
+    };
+    this.traffic.set(replayId, copy);
+    this.addLog('info', 'traffic', `Replayed captured exchange ${snapshotId} -> ${replayId} (${orig.method} ${orig.url})`);
+    return copy;
+  }
+
+  createLLMProfile(input: Omit<LLMProfile, 'id' | 'created_at' | 'health'>): LLMProfile {
+    const id = ++this.nextId.profile;
+    if (input.is_default) {
+      for (const p of this.llmProfiles.values()) p.is_default = false;
+    }
+    const profile: LLMProfile = {
+      ...input,
+      id,
+      health: { status: 'healthy', fails: 0, trips: 0, last_error: '' },
+      created_at: nowIso(),
+    };
+    this.llmProfiles.set(id, profile);
+    this.addLog('info', 'llm', `Added LLM profile "${profile.name}" (${profile.format} / ${profile.model})`);
+    return profile;
+  }
+}
+
+export const store = new ArtexStore();
