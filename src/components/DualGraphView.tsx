@@ -101,8 +101,8 @@ export function DualGraphView({
               onClick={onSimulateStep}
               className="inline-flex items-center gap-1.5 rounded-md bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-500 disabled:opacity-50"
             >
-              <Sparkles className="h-3.5 w-3.5" />
-              run planner round
+              <Sparkles className={`h-3.5 w-3.5 ${busy ? 'animate-pulse' : ''}`} />
+              {busy ? 'running gemini planner...' : 'run gemini planner round'}
             </button>
             <button
               type="button"

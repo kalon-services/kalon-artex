@@ -15,6 +15,7 @@ import type {
   TaskActivity,
   TrafficSnapshot,
 } from '../types.ts';
+import type { GeminiTriageResult, PlannerRoundPlan } from './gemini.ts';
 
 // MOCKED — in-memory data store replacing PostgreSQL (db/schema.sql) for AI Studio runtime.
 // Data resets when the container restarts.
@@ -87,7 +88,24 @@ export class ArtexStore {
     const profiles: LLMProfile[] = [
       {
         id: 1,
-        name: 'claude-sonnet-primary',
+        name: 'gemini-helium-primary',
+        format: 'gemini',
+        base_url: 'https://generativelanguage.googleapis.com',
+        model: 'gemini-helium',
+        api_key_hint: 'server-managed',
+        context_window_k: 1000,
+        thinking_type: 'enabled',
+        reasoning_effort: 'medium',
+        is_default: true,
+        priority: 120,
+        pool_exclude: false,
+        streaming: true,
+        health: { status: 'healthy', fails: 0, trips: 0, last_error: '' },
+        created_at: nowIso(-2100),
+      },
+      {
+        id: 2,
+        name: 'claude-sonnet-failover',
         format: 'anthropic',
         base_url: 'https://api.anthropic.com',
         model: 'claude-sonnet-4-20250514',
@@ -95,15 +113,15 @@ export class ArtexStore {
         context_window_k: 200,
         thinking_type: 'enabled',
         reasoning_effort: 'high',
-        is_default: true,
-        priority: 100,
+        is_default: false,
+        priority: 90,
         pool_exclude: false,
         streaming: true,
         health: { status: 'healthy', fails: 0, trips: 0, last_error: '' },
         created_at: nowIso(-2000),
       },
       {
-        id: 2,
+        id: 3,
         name: 'openai-gpt4o-worker',
         format: 'openai-responses',
         base_url: 'https://api.openai.com/v1',
@@ -120,7 +138,7 @@ export class ArtexStore {
         created_at: nowIso(-1800),
       },
       {
-        id: 3,
+        id: 4,
         name: 'local-ollama-qwen',
         format: 'ollama',
         base_url: 'http://127.0.0.1:11434/v1',
@@ -936,7 +954,7 @@ export class ArtexStore {
         created_at: nowIso(-90),
         level: 'info',
         tag: 'engine',
-        text: 'started planner + 2 worker loops for task #1 (multi-llm rotation: claude-sonnet-primary, openai-gpt4o-worker)',
+        text: 'started planner + 2 worker loops for task #1 (primary: gemini-helium-primary via server-side gemini api)',
       },
       {
         id: 3,
@@ -1064,20 +1082,49 @@ export class ArtexStore {
     return task;
   }
 
-  simulatePlannerRound(taskId: number) {
+  getActiveGeminiModel(taskId?: number | null): string | null {
+    if (taskId) {
+      const task = this.tasks.get(taskId);
+      if (task?.active_llm_profile_id) {
+        const active = this.llmProfiles.get(task.active_llm_profile_id);
+        if (active && active.format === 'gemini') return active.model;
+      }
+    }
+    const defaultGemini = Array.from(this.llmProfiles.values())
+      .filter((p) => p.format === 'gemini' && !p.pool_exclude)
+      .sort((a, b) => Number(b.is_default) - Number(a.is_default) || b.priority - a.priority)[0];
+    return defaultGemini?.model ?? null;
+  }
+
+  getTaskContext(taskId: number) {
+    const task = this.tasks.get(taskId);
+    if (!task) return null;
+    const nodes = Array.from(this.nodes.values()).filter(
+      (n) => n.exploration_id === task.exploration_id
+    );
+    const assets = Array.from(this.assets.values()).filter(
+      (a) => !task.company_id || a.company_id === task.company_id || a.task_ids.includes(task.id)
+    );
+    const findings = Array.from(this.findings.values()).filter(
+      (f) => f.task_id === task.id || f.asset_ids.some((aid) => assets.some((a) => a.id === aid))
+    );
+    return { task, nodes, assets, findings };
+  }
+
+  applyGeminiPlannerRound(taskId: number, plan: PlannerRoundPlan) {
     const task = this.tasks.get(taskId);
     if (!task) return null;
 
+    const totalTokens = plan.usage.inputTokens + plan.usage.outputTokens;
     task.round_no += 1;
-    task.used_turns += 2;
-    task.used_tokens = Math.min(task.budget_tokens, task.used_tokens + 14600);
+    task.used_turns += 1;
+    task.used_tokens = Math.min(task.budget_tokens, task.used_tokens + (totalTokens || 1800));
     task.updated_at = nowIso();
     if (task.status === 'created' || task.status === 'paused') {
       task.status = 'running';
       task.paused = false;
     }
 
-    // Rotate active LLM profile if multi-LLM rotation is enabled
     if (task.llm_rotate && task.llm_profile_ids.length > 1) {
       const idx = task.llm_profile_ids.indexOf(task.active_llm_profile_id ?? -1);
       task.active_llm_profile_id =
@@ -1089,32 +1136,44 @@ export class ArtexStore {
     );
     const goalNode = taskNodes.find((n) => n.kind === 'goal') ?? taskNodes[0];
 
-    // Pick an untested asset in this company or create a new discovered endpoint
-    const untestedAsset = Array.from(this.assets.values()).find(
-      (a) => (!task.company_id || a.company_id === task.company_id) && !a.tested
-    );
+    let targetAsset: Asset | undefined = plan.target_asset_id
+      ? this.assets.get(plan.target_asset_id)
+      : undefined;
 
-    let targetAsset = untestedAsset;
-    if (!targetAsset) {
+    if (!targetAsset && plan.discovered_endpoint?.url) {
       const assetId = ++this.nextId.asset;
+      let host = 'target.example';
+      try {
+        host = new URL(plan.discovered_endpoint.url).host;
+      } catch {
+        // fallback host
+      }
       targetAsset = {
         id: assetId,
         type: 'endpoint',
         company_id: task.company_id,
         company_source: 'scope',
         task_ids: [task.id],
-        domain: 'api.meridianfin.example',
-        url: `https://api.meridianfin.example/v2/internal/debug-round-${task.round_no}`,
-        method: 'get',
-        status_code: 200,
-        technologies: ['go', 'rest'],
+        domain: host,
+        url: plan.discovered_endpoint.url,
+        method: plan.discovered_endpoint.method || 'get',
+        status_code: plan.probe.resp_status || 200,
+        technologies: plan.discovered_endpoint.technologies,
         tested: true,
         linked_intents: 1,
         linked_findings: 0,
         last_seen: nowIso(),
       };
       this.assets.set(assetId, targetAsset);
-    } else {
+    } else if (!targetAsset) {
+      targetAsset = Array.from(this.assets.values()).find(
+        (a) => (!task.company_id || a.company_id === task.company_id) && !a.tested
+      ) ?? Array.from(this.assets.values()).find(
+        (a) => !task.company_id || a.company_id === task.company_id
+      );
+    }
+
+    if (targetAsset) {
       targetAsset.tested = true;
       targetAsset.linked_intents += 1;
       targetAsset.last_seen = nowIso();
@@ -1125,34 +1184,35 @@ export class ArtexStore {
 
     const intentId = ++this.nextId.node;
     const factId = ++this.nextId.node;
-    const workerName = task.round_no % 2 === 0 ? 'worker-2' : 'worker-1';
+    const assetIds = targetAsset ? [targetAsset.id] : [];
+    const targetLabel = targetAsset?.url || targetAsset?.domain || `task-${task.id}`;
 
-    const targetLabel = targetAsset.url || targetAsset.domain || `asset-${targetAsset.id}`;
     const intentNode: ExplorationNode = {
       id: intentId,
       exploration_id: task.exploration_id,
       kind: 'intent',
-      title: `round ${task.round_no}: probe ${targetLabel}`,
-      summary: `planner dispatched ${workerName} to verify authorisation boundary, headers, and input handling on ${targetLabel}.`,
-      priority: 82,
+      title: plan.intent_title,
+      summary: plan.intent_summary,
+      priority: 85,
       state: 'done',
-      origin: 'planner',
-      owner: workerName,
-      asset_ids: [targetAsset.id],
+      origin: `gemini:${plan.model}`,
+      owner: plan.worker,
+      asset_ids: assetIds,
       created_at: nowIso(),
       updated_at: nowIso(),
     };
+
     const factNode: ExplorationNode = {
       id: factId,
       exploration_id: task.exploration_id,
       kind: 'fact',
-      title: `observed response telemetry on ${targetLabel}`,
-      summary: `captured http exchange via recording proxy; verified security headers and recorded trace for cross-worker search.`,
-      priority: 76,
+      title: plan.fact_title,
+      summary: plan.fact_summary,
+      priority: 78,
       state: 'confirmed',
-      origin: workerName,
-      owner: workerName,
-      asset_ids: [targetAsset.id],
+      origin: `gemini:${plan.model}`,
+      owner: plan.worker,
+      asset_ids: assetIds,
       created_at: nowIso(),
       updated_at: nowIso(),
     };
@@ -1164,51 +1224,113 @@ export class ArtexStore {
     }
     this.edges.push({ src_id: intentId, dst_id: factId, rel: 'yields' });
 
-    // Record a traffic capture for this probe
-    const snapId = `snap_r${task.id}_${task.round_no}_${Date.now().toString(36).slice(-4)}`;
-    const probeUrl = targetAsset.url || `https://${targetAsset.domain || 'target.example'}/`;
-    const reqHead = `get ${new URL(probeUrl).pathname} http/1.1\nhost: ${new URL(probeUrl).host}\nx-artex-round: ${task.round_no}\naccept: application/json`;
-    const respHead = `http/1.1 200 ok\ncontent-type: application/json\nx-frame-options: deny`;
+    // Record planned HTTP probe snapshot
+    const snapId = `snap_g${task.id}_${task.round_no}_${Date.now().toString(36).slice(-4)}`;
+    const baseProbeUrl = targetAsset?.url || `https://${targetAsset?.domain || 'target.example'}${plan.probe.path}`;
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(baseProbeUrl);
+    } catch {
+      parsedUrl = new URL(`https://target.example${plan.probe.path}`);
+    }
+    const probeMethod = plan.probe.method || 'get';
+    const probePath = plan.probe.path || parsedUrl.pathname;
+    const reqHead = `${probeMethod} ${probePath} http/1.1\nhost: ${parsedUrl.host}\nx-artex-round: ${task.round_no}\nx-artex-engine: ${plan.model}\n${plan.probe.req_headers}`;
+    const respStatus = plan.probe.resp_status || 200;
+    const respHead = `http/1.1 ${respStatus}\ncontent-type: application/json\nx-artex-planned-by: ${plan.model}`;
     const respBody = JSON.stringify(
-      { ok: true, probed_by: workerName, round: task.round_no, asset_id: targetAsset.id },
+      {
+        engine: plan.model,
+        worker: plan.worker,
+        round: task.round_no,
+        summary: plan.probe.resp_summary,
+      },
       null,
       2
     );
+
     this.traffic.set(snapId, {
       id: snapId,
-      source_traffic_id: `tr_${Date.now().toString().slice(-6)}`,
+      source_traffic_id: `tr_gem_${Date.now().toString().slice(-6)}`,
       captured_at: nowIso(),
-      url: probeUrl,
-      method: (targetAsset.method || 'get').toLowerCase(),
-      status: 200,
+      url: `${parsedUrl.origin}${probePath}`,
+      method: probeMethod,
+      status: respStatus,
       content_type: 'application/json',
       req_head: reqHead,
-      req_body: '',
+      req_body: plan.probe.req_body,
       resp_head: respHead,
       resp_body: respBody,
-      req_hash: sha256Short(reqHead),
+      req_hash: sha256Short(reqHead + plan.probe.req_body),
       resp_hash: sha256Short(respHead + respBody),
       task_id: task.id,
       source: 'mitm_proxy',
     });
 
+    let createdFinding: Finding | null = null;
+    if (plan.candidate_finding?.should_create && plan.candidate_finding.name) {
+      const findingNodeId = ++this.nextId.node;
+      const findingId = ++this.nextId.finding;
+      const findingNode: ExplorationNode = {
+        id: findingNodeId,
+        exploration_id: task.exploration_id,
+        kind: 'finding',
+        title: `${plan.candidate_finding.severity}: ${plan.candidate_finding.name}`,
+        summary: plan.candidate_finding.summary,
+        priority: 92,
+        state: 'open',
+        origin: `gemini:${plan.model}`,
+        owner: plan.worker,
+        asset_ids: assetIds,
+        created_at: nowIso(),
+        updated_at: nowIso(),
+      };
+      this.nodes.set(findingNodeId, findingNode);
+      this.edges.push({ src_id: factId, dst_id: findingNodeId, rel: 'proves' });
+
+      createdFinding = {
+        id: findingId,
+        task_id: task.id,
+        node_id: findingNodeId,
+        vulnclass: plan.candidate_finding.vulnclass,
+        name: plan.candidate_finding.name,
+        severity: plan.candidate_finding.severity,
+        summary: plan.candidate_finding.summary,
+        evidence: plan.candidate_finding.evidence,
+        worker: `${plan.worker} (${plan.model})`,
+        asset_ids: assetIds,
+        status: 'pending',
+        report_state: 'none',
+        poe_level: 1,
+        verification_status: 'unverified',
+        verification_note: `candidate surfaced by ${plan.model} in round ${task.round_no}; run gemini triage or operator verification to confirm.`,
+        counterevidence: plan.candidate_finding.counterevidence,
+        confidence_rationale: plan.candidate_finding.confidence_rationale,
+        report: '',
+        traffic_snapshot_ids: [snapId],
+        retests: [],
+        created_at: nowIso(),
+      };
+      this.findings.set(findingId, createdFinding);
+      if (targetAsset) targetAsset.linked_findings += 1;
+    }
+
     this.activities.unshift({
       id: ++this.nextId.activity,
       exploration_id: task.exploration_id,
       node_id: factId,
-      worker: workerName,
-      kind: 'tool_result',
-      tool: 'http_request',
+      worker: plan.worker,
+      kind: 'plan',
+      tool: plan.tool,
       is_error: false,
-      summary: `round ${task.round_no}: ${workerName} probed ${targetLabel} and captured ${snapId}`,
-      detail: `active llm profile #${task.active_llm_profile_id}. updated coverage graph for asset #${targetAsset.id}.`,
-      input_tokens: 11200,
-      output_tokens: 3400,
-      cache_read_tokens: 7800,
+      summary: `round ${task.round_no} (${plan.model}): ${plan.intent_title}`,
+      detail: `${plan.fact_summary} · receipt ${snapId}${createdFinding ? ` · logged candidate finding #${createdFinding.id}` : ''}`,
+      input_tokens: plan.usage.inputTokens,
+      output_tokens: plan.usage.outputTokens,
+      cache_read_tokens: plan.usage.cachedTokens,
       created_at: nowIso(),
     });
 
-    // If Turbo is ON, auto-approve any pending requests for this task
     if (task.turbo) {
       for (const req of this.interceptRequests.values()) {
         if (req.task_id === task.id && req.status === 'pending') {
@@ -1223,10 +1345,10 @@ export class ArtexStore {
 
     this.addLog(
       'info',
-      'planner',
-      `task #${task.id} completed round ${task.round_no} (${workerName} -> ${targetLabel})`
+      'gemini',
+      `task #${task.id} round ${task.round_no} planned by ${plan.model} (${plan.worker} -> ${targetLabel}, ${totalTokens} tokens)`
     );
-    return { task, intentNode, factNode, asset: targetAsset, snapshotId: snapId };
+    return { task, intentNode, factNode, asset: targetAsset ?? null, snapshotId: snapId, finding: createdFinding };
   }
 
   decideIntercept(id: number, decision: 'allowed' | 'denied', reason?: string) {
@@ -1303,28 +1425,73 @@ export class ArtexStore {
     return finding;
   }
 
-  retestFinding(id: number, notes: string) {
+  getFindingContext(id: number) {
     const finding = this.findings.get(id);
     if (!finding) return null;
-    const retestId = ++this.nextId.retest;
-    const verdict: FindingRetest['verdict'] =
-      finding.status === 'fixed' ? 'fixed' : 'reproduced';
-    const retest: FindingRetest = {
-      id: retestId,
-      finding_id: id,
-      status: 'completed',
-      verdict,
-      notes: (notes || 'operator-triggered retester verification').toLowerCase(),
-      summary:
-        verdict === 'fixed'
-          ? 'retester replayed bound request; target rejected exploit payload.'
-          : 'retester replayed bound http evidence; vulnerability remains reproducible.',
-      created_at: nowIso(),
-      finished_at: nowIso(),
-    };
-    finding.retests.unshift(retest);
-    this.addLog('info', 'retester', `completed retest #${retestId} for finding #${id}: verdict=${verdict}`);
-    return retest;
+    const snapshots = finding.traffic_snapshot_ids
+      .map((sid) => this.traffic.get(sid))
+      .filter((s): s is TrafficSnapshot => Boolean(s));
+    const assets = finding.asset_ids
+      .map((aid) => this.assets.get(aid))
+      .filter((a): a is Asset => Boolean(a));
+    return { finding, snapshots, assets };
+  }
+
+  applyGeminiTriage(
+    id: number,
+    triage: GeminiTriageResult,
+    operatorNotes?: string,
+    recordRetest = false
+  ) {
+    const finding = this.findings.get(id);
+    if (!finding) return null;
+
+    finding.severity = triage.severity;
+    finding.verification_status = triage.verification_status;
+    finding.poe_level = triage.poe_level;
+    finding.status = triage.recommended_status;
+    finding.verification_note = triage.verification_note;
+    finding.confidence_rationale = triage.confidence_rationale;
+    finding.counterevidence = triage.counterevidence;
+
+    let retest: FindingRetest | null = null;
+    if (recordRetest) {
+      const retestId = ++this.nextId.retest;
+      retest = {
+        id: retestId,
+        finding_id: id,
+        status: 'completed',
+        verdict: triage.retest_verdict,
+        notes: (operatorNotes || `gemini retest evaluation (${triage.model})`).toLowerCase(),
+        summary: triage.retest_summary,
+        created_at: nowIso(),
+        finished_at: nowIso(),
+      };
+      finding.retests.unshift(retest);
+    }
+
+    const tokens = triage.usage.inputTokens + triage.usage.outputTokens;
+    this.addLog(
+      'info',
+      'gemini',
+      `${recordRetest ? 'retested' : 'triaged'} finding #${id} via ${triage.model} (severity=${finding.severity}, poe=l${finding.poe_level}, status=${finding.status}, ${tokens} tokens)`
+    );
+    return { finding, retest };
+  }
+
+  applyGeminiReport(id: number, report: string, model: string, tokens: number) {
+    const finding = this.findings.get(id);
+    if (!finding) return null;
+    finding.report = report;
+    if (finding.report_state === 'none') {
+      finding.report_state = 'submitted';
+    }
+    this.addLog(
+      'info',
+      'gemini',
+      `generated markdown report for finding #${id} via ${model} (${tokens} tokens)`
+    );
+    return finding;
   }
 
   replayTraffic(snapshotId: string) {

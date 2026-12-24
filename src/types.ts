@@ -203,7 +203,7 @@ export interface InterceptRequest {
 export interface LLMProfile {
   id: number;
   name: string;
-  format: 'openai' | 'anthropic' | 'openai-responses' | 'ollama' | 'bedrock-gateway';
+  format: 'gemini' | 'openai' | 'anthropic' | 'openai-responses' | 'ollama' | 'bedrock-gateway';
   base_url: string;
   model: string;
   api_key_hint: string;

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  AlertCircle,
   Cpu,
   GitBranch,
   Globe,
@@ -7,6 +8,7 @@ import {
   Plus,
   ShieldAlert,
   ShieldCheck,
+  X,
 } from 'lucide-react';
 import { DualGraphView } from './components/DualGraphView.tsx';
 import { FindingsView } from './components/FindingsView.tsx';
@@ -54,6 +56,7 @@ export function App() {
   const [profiles, setProfiles] = useState<LLMProfile[]>([]);
   const [logs, setLogs] = useState<ServerLogEntry[]>([]);
   const [busy, setBusy] = useState(false);
+  const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
   // New Task Form
   const [showNewTask, setShowNewTask] = useState(false);
@@ -144,11 +147,32 @@ export function App() {
     }
   }
 
+  async function postJson(url: string, body?: unknown) {
+    setErrorBanner(null);
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg =
+        typeof data?.error === 'string' && data.error
+          ? data.error
+          : `request failed with http ${res.status}`;
+      setErrorBanner(msg);
+      throw new Error(msg);
+    }
+    return data;
+  }
+
   async function handleSimulateStep() {
     if (!taskGraph) return;
     setBusy(true);
     try {
-      await fetch(`/api/tasks/${taskGraph.task.id}/simulate-step`, { method: 'POST' });
+      await postJson(`/api/tasks/${taskGraph.task.id}/simulate-step`);
+      await loadAll(taskGraph.task.id);
+    } catch {
       await loadAll(taskGraph.task.id);
     } finally {
       setBusy(false);
@@ -174,13 +198,28 @@ export function App() {
     await loadAll();
   }
 
+  async function handleTriageFinding(id: number) {
+    try {
+      await postJson(`/api/findings/${id}/triage`);
+    } finally {
+      await loadAll();
+    }
+  }
+
+  async function handleGenerateReport(id: number) {
+    try {
+      await postJson(`/api/findings/${id}/report`);
+    } finally {
+      await loadAll();
+    }
+  }
+
   async function handleRetestFinding(id: number, notes: string) {
-    await fetch(`/api/findings/${id}/retest`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ notes }),
-    });
-    await loadAll();
+    try {
+      await postJson(`/api/findings/${id}/retest`, { notes });
+    } finally {
+      await loadAll();
+    }
   }
 
   async function handleDecideIntercept(id: number, decision: 'allowed' | 'denied') {
@@ -341,6 +380,23 @@ export function App() {
 
       {/* Main Content */}
       <main className="mx-auto max-w-7xl px-4 py-5">
+        {errorBanner && (
+          <div className="mb-4 flex items-start justify-between gap-3 rounded-lg border border-rose-500/40 bg-rose-950/40 px-4 py-3 text-xs text-rose-200">
+            <div className="flex items-start gap-2">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+              <span>{errorBanner}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setErrorBanner(null)}
+              className="text-rose-300 hover:text-white"
+              aria-label="dismiss error"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+
         {tab === 'tasks' && (
           <div className="space-y-4">
             {/* Task Selector & New Task Drawer */}
@@ -430,6 +486,8 @@ export function App() {
             findings={findings}
             traffic={traffic}
             onUpdateFinding={handleUpdateFinding}
+            onTriageFinding={handleTriageFinding}
+            onGenerateReport={handleGenerateReport}
             onRetestFinding={handleRetestFinding}
           />
         )}

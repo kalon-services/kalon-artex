@@ -1,5 +1,8 @@
 {
   "name": "ARTEX",
   "description": "Autonomous penetration testing platform with dual exploration and asset graphs, HTTP traffic evidence receipts, and interception approval gates.",
-  "requestFramePermissions": []
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

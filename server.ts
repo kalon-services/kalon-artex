@@ -2,6 +2,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { store } from './src/server/store.ts';
+import {
+  DEFAULT_GEMINI_MODEL,
+  GeminiApiError,
+  generateReportWithGemini,
+  runGeminiPlannerRound,
+  triageFindingWithGemini,
+} from './src/server/gemini.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -27,7 +34,8 @@ async function startServer() {
     res.json({
       status: 'ok',
       version: '0.7.1-node',
-      storage: 'in-memory (mocked)',
+      storage: 'in-memory',
+      gemini_model: store.getActiveGeminiModel() || DEFAULT_GEMINI_MODEL,
       running_tasks: runningTasks,
       pending_approvals: pendingApprovals,
       assets_count: store.assets.size,
@@ -144,13 +152,28 @@ async function startServer() {
     res.json({ task, nodes, edges, assets, activities });
   });
 
-  app.post('/api/tasks/:id/simulate-step', (req, res) => {
-    const result = store.simulatePlannerRound(Number(req.params.id));
-    if (!result) {
+  app.post('/api/tasks/:id/simulate-step', async (req, res) => {
+    const taskId = Number(req.params.id);
+    const ctx = store.getTaskContext(taskId);
+    if (!ctx) {
       res.status(404).json({ error: 'task not found' });
       return;
     }
-    res.json(result);
+    try {
+      const plan = await runGeminiPlannerRound({
+        task: ctx.task,
+        nodes: ctx.nodes,
+        assets: ctx.assets,
+        findings: ctx.findings,
+        model: store.getActiveGeminiModel(taskId),
+      });
+      const result = store.applyGeminiPlannerRound(taskId, plan);
+      res.json(result);
+    } catch (err) {
+      const apiErr = err instanceof GeminiApiError ? err : new GeminiApiError(502, String(err));
+      store.addLog('error', 'gemini', `planner round failed for task #${taskId}: ${apiErr.message}`);
+      res.status(apiErr.status).json({ error: apiErr.message, code: apiErr.code });
+    }
   });
 
   // --- Companies & Assets ---
@@ -227,14 +250,79 @@ async function startServer() {
     res.json(updated);
   });
 
-  app.post('/api/findings/:id/retest', (req, res) => {
-    const notes = typeof req.body?.notes === 'string' ? req.body.notes : '';
-    const retest = store.retestFinding(Number(req.params.id), notes);
-    if (!retest) {
+  app.post('/api/findings/:id/triage', async (req, res) => {
+    const findingId = Number(req.params.id);
+    const ctx = store.getFindingContext(findingId);
+    if (!ctx) {
       res.status(404).json({ error: 'finding not found' });
       return;
     }
-    res.status(201).json(retest);
+    try {
+      const triage = await triageFindingWithGemini({
+        finding: ctx.finding,
+        snapshots: ctx.snapshots,
+        assets: ctx.assets,
+        operatorNotes: typeof req.body?.notes === 'string' ? req.body.notes : '',
+        mode: 'triage',
+        model: store.getActiveGeminiModel(ctx.finding.task_id),
+      });
+      const result = store.applyGeminiTriage(findingId, triage, undefined, false);
+      res.json(result);
+    } catch (err) {
+      const apiErr = err instanceof GeminiApiError ? err : new GeminiApiError(502, String(err));
+      store.addLog('error', 'gemini', `triage failed for finding #${findingId}: ${apiErr.message}`);
+      res.status(apiErr.status).json({ error: apiErr.message, code: apiErr.code });
+    }
+  });
+
+  app.post('/api/findings/:id/report', async (req, res) => {
+    const findingId = Number(req.params.id);
+    const ctx = store.getFindingContext(findingId);
+    if (!ctx) {
+      res.status(404).json({ error: 'finding not found' });
+      return;
+    }
+    try {
+      const generated = await generateReportWithGemini({
+        finding: ctx.finding,
+        snapshots: ctx.snapshots,
+        assets: ctx.assets,
+        model: store.getActiveGeminiModel(ctx.finding.task_id),
+      });
+      const totalTokens = generated.usage.inputTokens + generated.usage.outputTokens;
+      const updated = store.applyGeminiReport(findingId, generated.report, generated.model, totalTokens);
+      res.json({ finding: updated, model: generated.model });
+    } catch (err) {
+      const apiErr = err instanceof GeminiApiError ? err : new GeminiApiError(502, String(err));
+      store.addLog('error', 'gemini', `report generation failed for finding #${findingId}: ${apiErr.message}`);
+      res.status(apiErr.status).json({ error: apiErr.message, code: apiErr.code });
+    }
+  });
+
+  app.post('/api/findings/:id/retest', async (req, res) => {
+    const findingId = Number(req.params.id);
+    const ctx = store.getFindingContext(findingId);
+    if (!ctx) {
+      res.status(404).json({ error: 'finding not found' });
+      return;
+    }
+    const notes = typeof req.body?.notes === 'string' ? req.body.notes : '';
+    try {
+      const triage = await triageFindingWithGemini({
+        finding: ctx.finding,
+        snapshots: ctx.snapshots,
+        assets: ctx.assets,
+        operatorNotes: notes,
+        mode: 'retest',
+        model: store.getActiveGeminiModel(ctx.finding.task_id),
+      });
+      const result = store.applyGeminiTriage(findingId, triage, notes, true);
+      res.status(201).json(result);
+    } catch (err) {
+      const apiErr = err instanceof GeminiApiError ? err : new GeminiApiError(502, String(err));
+      store.addLog('error', 'gemini', `retest failed for finding #${findingId}: ${apiErr.message}`);
+      res.status(apiErr.status).json({ error: apiErr.message, code: apiErr.code });
+    }
   });
 
   // --- Interception Approvals & Rules ---
@@ -342,15 +430,17 @@ async function startServer() {
       return;
     }
     const hint =
-      format === 'ollama'
-        ? '(keyless)'
-        : typeof api_key === 'string' && api_key.length > 6
-          ? `${api_key.slice(0, 4)}***${api_key.slice(-4)}`
-          : 'configured';
+      format === 'gemini'
+        ? 'server-managed'
+        : format === 'ollama'
+          ? '(keyless)'
+          : typeof api_key === 'string' && api_key.length > 6
+            ? `${api_key.slice(0, 4)}***${api_key.slice(-4)}`
+            : 'configured';
     const profile = store.createLLMProfile({
       name,
       format,
-      base_url: base_url || '',
+      base_url: base_url || (format === 'gemini' ? 'https://generativelanguage.googleapis.com' : ''),
       model,
       api_key_hint: hint,
       context_window_k: Number(context_window_k || 128),

@@ -140,10 +140,10 @@ export function SystemView({
   onDeleteProfile,
 }: SystemViewProps) {
   const [name, setName] = useState('');
-  const [format, setFormat] = useState<LLMProfile['format']>('anthropic');
-  const [baseUrl, setBaseUrl] = useState('https://api.anthropic.com');
-  const [model, setModel] = useState('claude-sonnet-4-20250514');
-  const [priority, setPriority] = useState(60);
+  const [format, setFormat] = useState<LLMProfile['format']>('gemini');
+  const [baseUrl, setBaseUrl] = useState('https://generativelanguage.googleapis.com');
+  const [model, setModel] = useState('gemini-helium');
+  const [priority, setPriority] = useState(110);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -178,6 +178,7 @@ export function SystemView({
             onChange={(e) => setFormat(e.target.value as LLMProfile['format'])}
             className="rounded border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-xs text-zinc-100 sm:col-span-2"
           >
+            <option value="gemini">gemini</option>
             <option value="anthropic">anthropic</option>
             <option value="openai">openai</option>
             <option value="openai-responses">openai-responses</option>

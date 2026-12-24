@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { CheckCircle2, FileText, RefreshCw, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, FileText, RefreshCw, ShieldAlert, Sparkles } from 'lucide-react';
 import type { Finding, FindingStatus, TrafficSnapshot } from '../types.ts';
 
 interface FindingsViewProps {
   findings: Finding[];
   traffic: TrafficSnapshot[];
   onUpdateFinding: (id: number, patch: Partial<Finding>) => Promise<void>;
+  onTriageFinding: (id: number) => Promise<void>;
+  onGenerateReport: (id: number) => Promise<void>;
   onRetestFinding: (id: number, notes: string) => Promise<void>;
 }
 
@@ -30,11 +32,15 @@ export function FindingsView({
   findings,
   traffic,
   onUpdateFinding,
+  onTriageFinding,
+  onGenerateReport,
   onRetestFinding,
 }: FindingsViewProps) {
   const [selectedId, setSelectedId] = useState<number>(findings[0]?.id ?? 0);
   const [severityFilter, setSeverityFilter] = useState<string>('all');
   const [retestNote, setRetestNote] = useState<string>('');
+  const [triaging, setTriaging] = useState<boolean>(false);
+  const [generatingReport, setGeneratingReport] = useState<boolean>(false);
   const [retesting, setRetesting] = useState<boolean>(false);
 
   const filtered = findings.filter(
@@ -47,6 +53,26 @@ export function FindingsView({
         .map((id) => traffic.find((t) => t.id === id))
         .filter((t): t is TrafficSnapshot => Boolean(t))
     : [];
+
+  async function handleTriage() {
+    if (!selected) return;
+    setTriaging(true);
+    try {
+      await onTriageFinding(selected.id);
+    } finally {
+      setTriaging(false);
+    }
+  }
+
+  async function handleGenerateReport() {
+    if (!selected) return;
+    setGeneratingReport(true);
+    try {
+      await onGenerateReport(selected.id);
+    } finally {
+      setGeneratingReport(false);
+    }
+  }
 
   async function handleRetest() {
     if (!selected) return;
@@ -151,7 +177,16 @@ export function FindingsView({
                 <h3 className="mt-1.5 text-base font-semibold text-zinc-100">{selected.name}</h3>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={triaging}
+                  onClick={handleTriage}
+                  className="inline-flex items-center gap-1.5 rounded bg-violet-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-violet-500 disabled:opacity-50"
+                >
+                  <Sparkles className={`h-3 w-3 ${triaging ? 'animate-pulse' : ''}`} />
+                  {triaging ? 'triaging...' : 'triage with gemini'}
+                </button>
                 <label className="text-xs text-zinc-400">disposition</label>
                 <select
                   value={selected.status}
@@ -191,9 +226,20 @@ export function FindingsView({
 
             {/* Summary & Report */}
             <div className="rounded-md border border-zinc-800 bg-zinc-950/60 p-3">
-              <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
-                <FileText className="h-3.5 w-3.5 text-violet-400" />
-                report & verbatim evidence quote
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
+                  <FileText className="h-3.5 w-3.5 text-violet-400" />
+                  report & verbatim evidence quote
+                </div>
+                <button
+                  type="button"
+                  disabled={generatingReport}
+                  onClick={handleGenerateReport}
+                  className="inline-flex items-center gap-1.5 rounded border border-violet-500/40 bg-violet-950/40 px-2.5 py-1 text-xs font-medium text-violet-200 hover:bg-violet-900/40 disabled:opacity-50"
+                >
+                  <Sparkles className={`h-3 w-3 ${generatingReport ? 'animate-pulse' : ''}`} />
+                  {generatingReport ? 'generating report...' : 'generate gemini report'}
+                </button>
               </div>
               <p className="text-xs text-zinc-300">{selected.summary}</p>
               <pre className="mt-2 whitespace-pre-wrap rounded bg-zinc-900 p-2.5 font-mono text-[11px] text-zinc-300">
@@ -253,8 +299,8 @@ export function FindingsView({
                     onClick={handleRetest}
                     className="inline-flex items-center gap-1 rounded bg-violet-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-violet-500 disabled:opacity-50"
                   >
-                    <RefreshCw className="h-3 w-3" />
-                    run retest
+                    <RefreshCw className={`h-3 w-3 ${retesting ? 'animate-spin' : ''}`} />
+                    {retesting ? 'retesting...' : 'run gemini retest'}
                   </button>
                 </div>
               </div>
