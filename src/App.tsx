@@ -269,17 +269,17 @@ export function App() {
   }
 
   const navItems: Array<{ key: TabKey; label: string; icon: typeof GitBranch; badge?: number }> = [
-    { key: 'tasks', label: 'Tasks & Graphs', icon: GitBranch, badge: tasks.length },
-    { key: 'findings', label: 'Findings', icon: ShieldAlert, badge: findings.length },
-    { key: 'assets', label: 'Assets', icon: Globe, badge: assets.length },
+    { key: 'tasks', label: 'tasks & graphs', icon: GitBranch, badge: tasks.length },
+    { key: 'findings', label: 'findings', icon: ShieldAlert, badge: findings.length },
+    { key: 'assets', label: 'assets', icon: Globe, badge: assets.length },
     {
       key: 'intercept',
-      label: 'Interception',
+      label: 'interception',
       icon: ShieldCheck,
       badge: pendingIntercepts.length || undefined,
     },
-    { key: 'traffic', label: 'Traffic', icon: Network, badge: traffic.length },
-    { key: 'system', label: 'LLM & Logs', icon: Cpu },
+    { key: 'traffic', label: 'traffic', icon: Network, badge: traffic.length },
+    { key: 'system', label: 'llm & logs', icon: Cpu },
   ];
 
   return (
@@ -289,17 +289,17 @@ export function App() {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
             <div className="flex h-8 w-8 items-center justify-center rounded-md bg-violet-600 font-mono text-sm font-bold text-white">
-              AX
+              ax
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-mono text-sm font-bold tracking-wide text-white">ARTEX</span>
+                <span className="font-mono text-sm font-bold tracking-wide text-white">artex</span>
                 <span className="rounded border border-violet-500/30 bg-violet-500/10 px-1.5 py-0.5 font-mono text-[10px] text-violet-300">
                   v0.7.1
                 </span>
               </div>
               <p className="text-[11px] text-zinc-400">
-                Autonomous penetration testing that keeps its receipts
+                autonomous penetration testing that keeps its receipts
               </p>
             </div>
           </div>
@@ -368,7 +368,7 @@ export function App() {
                 className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
               >
                 <Plus className="h-3.5 w-3.5" />
-                New Task
+                new task
               </button>
             </div>
 
@@ -381,14 +381,14 @@ export function App() {
                   type="text"
                   value={newTaskName}
                   onChange={(e) => setNewTaskName(e.target.value)}
-                  placeholder="Task title (e.g. Staging GraphQL Auth Audit)"
+                  placeholder="task title (e.g. staging graphql authorisation audit)"
                   className="rounded border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 sm:col-span-4"
                 />
                 <input
                   type="text"
                   value={newTaskGoal}
                   onChange={(e) => setNewTaskGoal(e.target.value)}
-                  placeholder="Assessment goal & scope..."
+                  placeholder="assessment goal & scope..."
                   className="rounded border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 sm:col-span-5"
                 />
                 <label className="flex items-center gap-2 text-xs text-zinc-300 sm:col-span-2">
@@ -398,14 +398,14 @@ export function App() {
                     onChange={(e) => setNewTaskRotate(e.target.checked)}
                     className="accent-violet-500"
                   />
-                  LLM Rotation
+                  llm rotation
                 </label>
                 <button
                   type="submit"
                   disabled={busy}
                   className="rounded bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-500 disabled:opacity-50 sm:col-span-1"
                 >
-                  Create
+                  create
                 </button>
               </form>
             )}

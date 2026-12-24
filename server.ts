@@ -65,7 +65,7 @@ async function startServer() {
   app.get('/api/tasks/:id', (req, res) => {
     const task = store.tasks.get(Number(req.params.id));
     if (!task) {
-      res.status(404).json({ error: 'Task not found' });
+      res.status(404).json({ error: 'task not found' });
       return;
     }
     res.json(task);
@@ -74,7 +74,7 @@ async function startServer() {
   app.patch('/api/tasks/:id', (req, res) => {
     const task = store.tasks.get(Number(req.params.id));
     if (!task) {
-      res.status(404).json({ error: 'Task not found' });
+      res.status(404).json({ error: 'task not found' });
       return;
     }
     const { status, paused, target_gate, turbo, llm_rotate, noise_profile } = req.body ?? {};
@@ -85,11 +85,11 @@ async function startServer() {
     }
     if (typeof target_gate === 'boolean') {
       task.target_gate = target_gate;
-      store.addLog('info', 'gate', `Task #${task.id} target_gate set to ${target_gate}`);
+      store.addLog('info', 'gate', `task #${task.id} target_gate set to ${target_gate}`);
     }
     if (typeof turbo === 'boolean') {
       task.turbo = turbo;
-      store.addLog('warn', 'turbo', `Task #${task.id} turbo mode set to ${turbo}`);
+      store.addLog('warn', 'turbo', `task #${task.id} turbo mode set to ${turbo}`);
     }
     if (typeof llm_rotate === 'boolean') task.llm_rotate = llm_rotate;
     if (noise_profile) task.noise_profile = noise_profile;
@@ -100,7 +100,7 @@ async function startServer() {
   app.put('/api/tasks/:id/llm', (req, res) => {
     const task = store.tasks.get(Number(req.params.id));
     if (!task) {
-      res.status(404).json({ error: 'Task not found' });
+      res.status(404).json({ error: 'task not found' });
       return;
     }
     const { llm_profile_ids, llm_rotate } = req.body ?? {};
@@ -118,18 +118,18 @@ async function startServer() {
   app.delete('/api/tasks/:id', (req, res) => {
     const id = Number(req.params.id);
     if (!store.tasks.has(id)) {
-      res.status(404).json({ error: 'Task not found' });
+      res.status(404).json({ error: 'task not found' });
       return;
     }
     store.tasks.delete(id);
-    store.addLog('info', 'engine', `Deleted task #${id}`);
+    store.addLog('info', 'engine', `deleted task #${id}`);
     res.json({ ok: true });
   });
 
   app.get('/api/tasks/:id/graph', (req, res) => {
     const task = store.tasks.get(Number(req.params.id));
     if (!task) {
-      res.status(404).json({ error: 'Task not found' });
+      res.status(404).json({ error: 'task not found' });
       return;
     }
     const nodes = Array.from(store.nodes.values()).filter(
@@ -147,7 +147,7 @@ async function startServer() {
   app.post('/api/tasks/:id/simulate-step', (req, res) => {
     const result = store.simulatePlannerRound(Number(req.params.id));
     if (!result) {
-      res.status(404).json({ error: 'Task not found' });
+      res.status(404).json({ error: 'task not found' });
       return;
     }
     res.json(result);
@@ -189,7 +189,7 @@ async function startServer() {
   app.delete('/api/assets/:id', (req, res) => {
     const id = Number(req.params.id);
     if (!store.assets.has(id)) {
-      res.status(404).json({ error: 'Asset not found' });
+      res.status(404).json({ error: 'asset not found' });
       return;
     }
     store.assets.delete(id);
@@ -209,7 +209,7 @@ async function startServer() {
   app.get('/api/findings/:id', (req, res) => {
     const finding = store.findings.get(Number(req.params.id));
     if (!finding) {
-      res.status(404).json({ error: 'Finding not found' });
+      res.status(404).json({ error: 'finding not found' });
       return;
     }
     const snapshots = finding.traffic_snapshot_ids
@@ -221,7 +221,7 @@ async function startServer() {
   app.patch('/api/findings/:id', (req, res) => {
     const updated = store.updateFinding(Number(req.params.id), req.body ?? {});
     if (!updated) {
-      res.status(404).json({ error: 'Finding not found' });
+      res.status(404).json({ error: 'finding not found' });
       return;
     }
     res.json(updated);
@@ -231,7 +231,7 @@ async function startServer() {
     const notes = typeof req.body?.notes === 'string' ? req.body.notes : '';
     const retest = store.retestFinding(Number(req.params.id), notes);
     if (!retest) {
-      res.status(404).json({ error: 'Finding not found' });
+      res.status(404).json({ error: 'finding not found' });
       return;
     }
     res.status(201).json(retest);
@@ -258,7 +258,7 @@ async function startServer() {
     }
     const updated = store.decideIntercept(Number(req.params.id), decision, reason);
     if (!updated) {
-      res.status(404).json({ error: 'Intercept request not found' });
+      res.status(404).json({ error: 'intercept request not found' });
       return;
     }
     res.json(updated);
@@ -294,7 +294,7 @@ async function startServer() {
   app.patch('/api/intercept/rules/:id', (req, res) => {
     const rule = store.interceptRules.get(Number(req.params.id));
     if (!rule) {
-      res.status(404).json({ error: 'Rule not found' });
+      res.status(404).json({ error: 'rule not found' });
       return;
     }
     if (typeof req.body?.enabled === 'boolean') rule.enabled = req.body.enabled;
@@ -304,7 +304,7 @@ async function startServer() {
   app.delete('/api/intercept/rules/:id', (req, res) => {
     const id = Number(req.params.id);
     if (!store.interceptRules.has(id)) {
-      res.status(404).json({ error: 'Rule not found' });
+      res.status(404).json({ error: 'rule not found' });
       return;
     }
     store.interceptRules.delete(id);
@@ -322,7 +322,7 @@ async function startServer() {
   app.post('/api/traffic/:id/replay', (req, res) => {
     const replayed = store.replayTraffic(req.params.id);
     if (!replayed) {
-      res.status(404).json({ error: 'Traffic snapshot not found' });
+      res.status(404).json({ error: 'traffic snapshot not found' });
       return;
     }
     res.status(201).json(replayed);
@@ -367,7 +367,7 @@ async function startServer() {
   app.delete('/api/llm/profiles/:id', (req, res) => {
     const id = Number(req.params.id);
     if (!store.llmProfiles.has(id)) {
-      res.status(404).json({ error: 'Profile not found' });
+      res.status(404).json({ error: 'profile not found' });
       return;
     }
     store.llmProfiles.delete(id);
@@ -380,7 +380,7 @@ async function startServer() {
 
   // Stub remaining unmigrated Go API routes
   app.use('/api', (_req, res) => {
-    res.status(501).json({ error: 'Not yet migrated' });
+    res.status(501).json({ error: 'not yet migrated' });
   });
 
   // =========================================================================

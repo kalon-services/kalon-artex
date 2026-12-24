@@ -29,7 +29,7 @@ export function TrafficView({ entries, onReplay }: TrafficViewProps) {
         <div className="mb-3 flex items-center gap-2">
           <Network className="h-4 w-4 text-sky-400" />
           <h2 className="text-sm font-semibold text-zinc-100">
-            Recording MITM Proxy Store ({entries.length})
+            recording mitm proxy store ({entries.length})
           </h2>
         </div>
         <div className="space-y-2 max-h-[540px] overflow-y-auto pr-1">
@@ -66,7 +66,7 @@ export function TrafficView({ entries, onReplay }: TrafficViewProps) {
               <div className="mt-1 truncate font-mono text-xs text-zinc-200">{entry.url}</div>
               <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-zinc-500">
                 <span>{entry.id}</span>
-                <span>{new Date(entry.captured_at).toLocaleTimeString()}</span>
+                <span>{new Date(entry.captured_at).toLocaleTimeString('en-GB')}</span>
               </div>
             </button>
           ))}
@@ -75,7 +75,7 @@ export function TrafficView({ entries, onReplay }: TrafficViewProps) {
 
       <div className="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4 lg:col-span-7">
         {!selected ? (
-          <div className="py-12 text-center text-sm text-zinc-500">No captured traffic selected.</div>
+          <div className="py-12 text-center text-sm text-zinc-500">no captured traffic selected.</div>
         ) : (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-3">
@@ -94,12 +94,12 @@ export function TrafficView({ entries, onReplay }: TrafficViewProps) {
                 className="inline-flex items-center gap-1.5 rounded bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-500 disabled:opacity-50"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                Replay Request
+                replay request
               </button>
             </div>
 
             <div>
-              <div className="mb-1 font-mono text-[11px] uppercase text-zinc-400">Request</div>
+              <div className="mb-1 font-mono text-[11px] text-zinc-400">request</div>
               <pre className="max-h-56 overflow-auto rounded bg-zinc-950 p-3 font-mono text-[11px] text-sky-200">
                 {selected.req_head}
                 {selected.req_body ? `\n\n${selected.req_body}` : ''}
@@ -107,7 +107,7 @@ export function TrafficView({ entries, onReplay }: TrafficViewProps) {
             </div>
 
             <div>
-              <div className="mb-1 font-mono text-[11px] uppercase text-zinc-400">Response</div>
+              <div className="mb-1 font-mono text-[11px] text-zinc-400">response</div>
               <pre className="max-h-64 overflow-auto rounded bg-zinc-950 p-3 font-mono text-[11px] text-emerald-200">
                 {selected.resp_head}
                 {selected.resp_body ? `\n\n${selected.resp_body}` : ''}
@@ -158,7 +158,7 @@ export function SystemView({
         <div className="mb-3 flex items-center gap-2">
           <Cpu className="h-4 w-4 text-violet-400" />
           <h2 className="text-sm font-semibold text-zinc-100">
-            LLM Profiles & Failover Pool ({profiles.length})
+            llm profiles & failover pool ({profiles.length})
           </h2>
         </div>
 
@@ -170,7 +170,7 @@ export function SystemView({
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Profile name"
+            placeholder="profile name"
             className="rounded border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-xs text-zinc-100 sm:col-span-3"
           />
           <select
@@ -188,14 +188,14 @@ export function SystemView({
             type="text"
             value={model}
             onChange={(e) => setModel(e.target.value)}
-            placeholder="Model ID"
+            placeholder="model id"
             className="rounded border border-zinc-700 bg-zinc-900 px-2 py-1.5 font-mono text-xs text-zinc-100 sm:col-span-3"
           />
           <input
             type="text"
             value={baseUrl}
             onChange={(e) => setBaseUrl(e.target.value)}
-            placeholder="Base URL"
+            placeholder="base url"
             className="rounded border border-zinc-700 bg-zinc-900 px-2 py-1.5 font-mono text-xs text-zinc-100 sm:col-span-2"
           />
           <input
@@ -203,14 +203,14 @@ export function SystemView({
             value={priority}
             onChange={(e) => setPriority(Number(e.target.value))}
             className="rounded border border-zinc-700 bg-zinc-900 px-2 py-1.5 font-mono text-xs text-zinc-100 sm:col-span-1"
-            title="Failover priority"
+            title="failover priority"
           />
           <button
             type="submit"
             className="inline-flex items-center justify-center gap-1 rounded bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-500 sm:col-span-1"
           >
             <Plus className="h-3.5 w-3.5" />
-            Add
+            add
           </button>
         </form>
 
@@ -255,16 +255,16 @@ export function SystemView({
       <div className="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4">
         <div className="mb-3 flex items-center gap-2">
           <Terminal className="h-4 w-4 text-emerald-400" />
-          <h2 className="text-sm font-semibold text-zinc-100">Backend Event Log</h2>
+          <h2 className="text-sm font-semibold text-zinc-100">backend event log</h2>
         </div>
         <div className="max-h-72 overflow-y-auto rounded bg-zinc-950 p-3 font-mono text-[11px] space-y-1.5">
           {logs.map((entry) => (
             <div key={entry.id} className="flex gap-2">
               <span className="shrink-0 text-zinc-600">
-                {new Date(entry.created_at).toLocaleTimeString()}
+                {new Date(entry.created_at).toLocaleTimeString('en-GB')}
               </span>
               <span
-                className={`shrink-0 uppercase ${
+                className={`shrink-0 ${
                   entry.level === 'error'
                     ? 'text-rose-400'
                     : entry.level === 'warn'

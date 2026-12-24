@@ -67,7 +67,7 @@ export function FindingsView({
           <div className="flex items-center gap-2">
             <ShieldAlert className="h-4 w-4 text-rose-400" />
             <h2 className="text-sm font-semibold text-zinc-100">
-              Verified Findings ({filtered.length})
+              verified findings ({filtered.length})
             </h2>
           </div>
           <select
@@ -75,11 +75,11 @@ export function FindingsView({
             onChange={(e) => setSeverityFilter(e.target.value)}
             className="rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-200"
           >
-            <option value="all">All Severities</option>
-            <option value="critical">Critical</option>
-            <option value="high">High</option>
-            <option value="medium">Medium</option>
-            <option value="low">Low</option>
+            <option value="all">all severities</option>
+            <option value="critical">critical</option>
+            <option value="high">high</option>
+            <option value="medium">medium</option>
+            <option value="low">low</option>
           </select>
         </div>
 
@@ -97,7 +97,7 @@ export function FindingsView({
             >
               <div className="flex items-center justify-between gap-2">
                 <span
-                  className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase ${
+                  className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${
                     SEVERITY_BADGE[f.severity] ?? 'bg-zinc-800 text-zinc-300'
                   }`}
                 >
@@ -105,7 +105,7 @@ export function FindingsView({
                 </span>
                 <div className="flex items-center gap-1.5 font-mono text-[10px]">
                   <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-zinc-300">
-                    POE L{f.poe_level}
+                    poe l{f.poe_level}
                   </span>
                   <span
                     className={
@@ -121,7 +121,7 @@ export function FindingsView({
               <div className="mt-1.5 text-sm font-medium text-zinc-100">{f.name}</div>
               <div className="mt-1 flex items-center justify-between font-mono text-[11px] text-zinc-500">
                 <span className="truncate">{f.vulnclass}</span>
-                <span className="uppercase">{f.status}</span>
+                <span>{f.status}</span>
               </div>
             </button>
           ))}
@@ -131,28 +131,28 @@ export function FindingsView({
       {/* Right Detail + HTTP Receipts */}
       <div className="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4 lg:col-span-7">
         {!selected ? (
-          <div className="py-12 text-center text-sm text-zinc-500">Select a finding to inspect evidence.</div>
+          <div className="py-12 text-center text-sm text-zinc-500">select a finding to inspect evidence.</div>
         ) : (
           <div className="space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-800 pb-3">
               <div>
                 <div className="flex items-center gap-2">
                   <span
-                    className={`rounded border px-2 py-0.5 font-mono text-xs uppercase ${
+                    className={`rounded border px-2 py-0.5 font-mono text-xs ${
                       SEVERITY_BADGE[selected.severity]
                     }`}
                   >
                     {selected.severity}
                   </span>
                   <span className="font-mono text-xs text-zinc-400">
-                    FINDING #{selected.id} · {selected.vulnclass}
+                    finding #{selected.id} · {selected.vulnclass}
                   </span>
                 </div>
                 <h3 className="mt-1.5 text-base font-semibold text-zinc-100">{selected.name}</h3>
               </div>
 
               <div className="flex items-center gap-2">
-                <label className="text-xs text-zinc-400">Disposition</label>
+                <label className="text-xs text-zinc-400">disposition</label>
                 <select
                   value={selected.status}
                   onChange={(e) =>
@@ -173,18 +173,18 @@ export function FindingsView({
               <div className="rounded-md border border-zinc-800 bg-zinc-950/70 p-3 text-xs">
                 <div className="flex items-center gap-1.5 font-semibold text-emerald-300">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  Verification (POE Level {selected.poe_level})
+                  verification (poe level {selected.poe_level})
                 </div>
                 <p className="mt-1 text-zinc-300">{selected.verification_note}</p>
                 <p className="mt-1.5 text-zinc-500">
-                  Confidence rationale: {selected.confidence_rationale}
+                  confidence rationale: {selected.confidence_rationale}
                 </p>
               </div>
               <div className="rounded-md border border-zinc-800 bg-zinc-950/70 p-3 text-xs">
-                <div className="font-semibold text-zinc-200">Counterevidence Tested</div>
-                <p className="mt-1 text-zinc-400">{selected.counterevidence || 'None recorded.'}</p>
+                <div className="font-semibold text-zinc-200">counterevidence tested</div>
+                <p className="mt-1 text-zinc-400">{selected.counterevidence || 'none recorded.'}</p>
                 <p className="mt-1.5 font-mono text-[11px] text-zinc-500">
-                  Worker: {selected.worker} · Assets: [{selected.asset_ids.join(', ')}]
+                  worker: {selected.worker} · assets: [{selected.asset_ids.join(', ')}]
                 </p>
               </div>
             </div>
@@ -193,7 +193,7 @@ export function FindingsView({
             <div className="rounded-md border border-zinc-800 bg-zinc-950/60 p-3">
               <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
                 <FileText className="h-3.5 w-3.5 text-violet-400" />
-                Report & Verbatim Evidence Quote
+                report & verbatim evidence quote
               </div>
               <p className="text-xs text-zinc-300">{selected.summary}</p>
               <pre className="mt-2 whitespace-pre-wrap rounded bg-zinc-900 p-2.5 font-mono text-[11px] text-zinc-300">
@@ -203,8 +203,8 @@ export function FindingsView({
 
             {/* Bound HTTP Traffic Receipts */}
             <div>
-              <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-400">
-                Bound HTTP Traffic Receipts ({boundSnapshots.length})
+              <h4 className="mb-2 text-xs font-semibold tracking-wide text-zinc-400">
+                bound http traffic receipts ({boundSnapshots.length})
               </h4>
               {boundSnapshots.map((snap) => (
                 <div
@@ -216,7 +216,7 @@ export function FindingsView({
                       {snap.method} {snap.url}
                     </span>
                     <span className="text-zinc-500">
-                      {snap.id} · HTTP {snap.status} · sha256:{snap.resp_hash}
+                      {snap.id} · http {snap.status} · sha256:{snap.resp_hash}
                     </span>
                   </div>
                   <div className="grid grid-cols-1 gap-2 xl:grid-cols-2">
@@ -237,14 +237,14 @@ export function FindingsView({
             <div className="rounded-md border border-zinc-800 bg-zinc-950/60 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-xs font-semibold text-zinc-200">
-                  Vulnerability Retest History ({selected.retests.length})
+                  vulnerability retest history ({selected.retests.length})
                 </h4>
                 <div className="flex items-center gap-2">
                   <input
                     type="text"
                     value={retestNote}
                     onChange={(e) => setRetestNote(e.target.value)}
-                    placeholder="Build / patch note..."
+                    placeholder="build / patch note..."
                     className="rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-zinc-100 placeholder:text-zinc-500"
                   />
                   <button
@@ -254,7 +254,7 @@ export function FindingsView({
                     className="inline-flex items-center gap-1 rounded bg-violet-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-violet-500 disabled:opacity-50"
                   >
                     <RefreshCw className="h-3 w-3" />
-                    Run Retest
+                    run retest
                   </button>
                 </div>
               </div>
@@ -267,7 +267,7 @@ export function FindingsView({
                     >
                       <span className="text-zinc-300">{rt.summary}</span>
                       <span
-                        className={`font-mono text-[11px] uppercase ${
+                        className={`font-mono text-[11px] ${
                           rt.verdict === 'fixed' ? 'text-emerald-400' : 'text-rose-400'
                         }`}
                       >

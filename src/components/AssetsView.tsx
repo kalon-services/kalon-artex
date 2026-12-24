@@ -106,10 +106,10 @@ export function AssetsView({
             onChange={(e) => setMethod(e.target.value)}
             className="rounded border border-zinc-700 bg-zinc-950 px-2 py-1.5 font-mono text-xs text-zinc-100 sm:col-span-1"
           >
-            <option>GET</option>
-            <option>POST</option>
-            <option>PUT</option>
-            <option>DELETE</option>
+            <option value="GET">get</option>
+            <option value="POST">post</option>
+            <option value="PUT">put</option>
+            <option value="DELETE">delete</option>
           </select>
         )}
         <input
@@ -142,7 +142,7 @@ export function AssetsView({
           type="text"
           value={techs}
           onChange={(e) => setTechs(e.target.value)}
-          placeholder="Tech (comma-sep)"
+          placeholder="tech (comma-separated)"
           className="rounded border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-100 sm:col-span-2"
         />
         <button
@@ -150,7 +150,7 @@ export function AssetsView({
           className="inline-flex items-center justify-center gap-1 rounded bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-500 sm:col-span-1"
         >
           <Plus className="h-3.5 w-3.5" />
-          Add
+          add
         </button>
       </form>
 
@@ -160,7 +160,7 @@ export function AssetsView({
           <div className="flex items-center gap-2">
             <Globe className="h-4 w-4 text-sky-400" />
             <h2 className="text-sm font-semibold text-zinc-100">
-              Shared Asset Graph ({filtered.length})
+              shared asset graph ({filtered.length})
             </h2>
           </div>
           <select
@@ -168,7 +168,7 @@ export function AssetsView({
             onChange={(e) => setFilterType(e.target.value)}
             className="rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-200"
           >
-            <option value="all">All Types</option>
+            <option value="all">all types</option>
             <option value="root_domain">root_domain</option>
             <option value="subdomain">subdomain</option>
             <option value="ip">ip</option>
@@ -179,14 +179,14 @@ export function AssetsView({
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-zinc-800 font-mono text-[11px] uppercase text-zinc-500">
+            <thead className="border-b border-zinc-800 font-mono text-[11px] text-zinc-500">
               <tr>
-                <th className="py-2 pr-3">ID</th>
-                <th className="py-2 pr-3">Type</th>
-                <th className="py-2 pr-3">Asset</th>
-                <th className="py-2 pr-3">Coverage</th>
-                <th className="py-2 pr-3">Technologies</th>
-                <th className="py-2 pr-3 text-right">Links</th>
+                <th className="py-2 pr-3">id</th>
+                <th className="py-2 pr-3">type</th>
+                <th className="py-2 pr-3">asset</th>
+                <th className="py-2 pr-3">coverage</th>
+                <th className="py-2 pr-3">technologies</th>
+                <th className="py-2 pr-3 text-right">links</th>
                 <th className="py-2 text-right"></th>
               </tr>
             </thead>
@@ -196,12 +196,12 @@ export function AssetsView({
                   <td className="py-2.5 pr-3 font-mono text-zinc-500">#{a.id}</td>
                   <td className="py-2.5 pr-3 font-mono text-violet-300">{a.type}</td>
                   <td className="py-2.5 pr-3 font-mono text-zinc-200">
-                    {a.method ? `${a.method} ` : ''}
+                    {a.method ? `${a.method.toLowerCase()} ` : ''}
                     {a.url || a.domain || a.ip}
                   </td>
                   <td className="py-2.5 pr-3">
                     <span
-                      className={`rounded px-1.5 py-0.5 font-mono text-[10px] uppercase ${
+                      className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
                         a.tested
                           ? 'bg-emerald-500/15 text-emerald-300'
                           : 'bg-zinc-800 text-zinc-400'
@@ -230,7 +230,7 @@ export function AssetsView({
                       type="button"
                       onClick={() => onDeleteAsset(a.id)}
                       className="text-zinc-500 hover:text-rose-400"
-                      title="Delete asset"
+                      title="delete asset"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

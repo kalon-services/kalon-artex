@@ -74,9 +74,9 @@ export function DualGraphView({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs text-zinc-500">TASK #{task.id}</span>
+              <span className="font-mono text-xs text-zinc-500">task #{task.id}</span>
               <span
-                className={`rounded px-2 py-0.5 font-mono text-[11px] uppercase ${
+                className={`rounded px-2 py-0.5 font-mono text-[11px] ${
                   task.status === 'running'
                     ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
                     : task.status === 'paused'
@@ -87,7 +87,7 @@ export function DualGraphView({
                 {task.status}
               </span>
               <span className="font-mono text-xs text-zinc-400">
-                Round {task.round_no} · Noise: {task.noise_profile}
+                round {task.round_no} · noise: {task.noise_profile}
               </span>
             </div>
             <h2 className="mt-1 text-lg font-semibold text-zinc-100">{task.name}</h2>
@@ -102,7 +102,7 @@ export function DualGraphView({
               className="inline-flex items-center gap-1.5 rounded-md bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-500 disabled:opacity-50"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              Run Planner Round
+              run planner round
             </button>
             <button
               type="button"
@@ -110,7 +110,7 @@ export function DualGraphView({
               className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
             >
               {task.paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
-              {task.paused ? 'Resume' : 'Pause'}
+              {task.paused ? 'resume' : 'pause'}
             </button>
           </div>
         </div>
@@ -128,9 +128,9 @@ export function DualGraphView({
           >
             <span className="flex items-center gap-2 font-medium">
               <Shield className="h-3.5 w-3.5" />
-              Target Gate
+              target gate
             </span>
-            <span className="font-mono uppercase">{task.target_gate ? 'ON' : 'OFF'}</span>
+            <span className="font-mono">{task.target_gate ? 'on' : 'off'}</span>
           </button>
 
           <button
@@ -144,9 +144,9 @@ export function DualGraphView({
           >
             <span className="flex items-center gap-2 font-medium">
               <Zap className="h-3.5 w-3.5" />
-              Turbo Mode
+              turbo mode
             </span>
-            <span className="font-mono uppercase">{task.turbo ? 'AUTO' : 'HUMAN'}</span>
+            <span className="font-mono">{task.turbo ? 'auto' : 'human'}</span>
           </button>
 
           <button
@@ -160,16 +160,16 @@ export function DualGraphView({
           >
             <span className="flex items-center gap-2 font-medium">
               <RefreshCw className="h-3.5 w-3.5" />
-              Multi-LLM Rotation
+              multi-llm rotation
             </span>
-            <span className="font-mono uppercase">
-              {task.llm_rotate ? `ON (#${task.active_llm_profile_id})` : 'FAILOVER'}
+            <span className="font-mono">
+              {task.llm_rotate ? `on (#${task.active_llm_profile_id})` : 'failover'}
             </span>
           </button>
 
           <div className="rounded-md border border-zinc-800 bg-zinc-950/60 px-3 py-2 text-xs">
             <div className="flex items-center justify-between text-zinc-400">
-              <span>Token Budget</span>
+              <span>token budget</span>
               <span className="font-mono text-zinc-200">
                 {(task.used_tokens / 1000).toFixed(1)}k / {(task.budget_tokens / 1000).toFixed(0)}k ({budgetPct}%)
               </span>
@@ -189,7 +189,7 @@ export function DualGraphView({
             <div className="flex items-center gap-2">
               <GitBranch className="h-4 w-4 text-violet-400" />
               <h3 className="text-sm font-semibold text-zinc-100">
-                Exploration Graph ({nodes.length} nodes · {edges.length} edges)
+                exploration graph ({nodes.length} nodes · {edges.length} edges)
               </h3>
             </div>
             <span className="font-mono text-[11px] text-zinc-500">
@@ -213,7 +213,7 @@ export function DualGraphView({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className={`font-mono text-[11px] font-semibold uppercase ${style.badge}`}>
+                      <span className={`font-mono text-[11px] font-semibold ${style.badge}`}>
                         {node.kind}
                       </span>
                       <span className="font-mono text-[11px] text-zinc-500">#{node.id}</span>
@@ -225,7 +225,7 @@ export function DualGraphView({
                     </div>
                     <div className="flex items-center gap-2 font-mono text-[11px] text-zinc-400">
                       <span>{node.owner}</span>
-                      <span className="rounded bg-zinc-950/70 px-1.5 py-0.5 text-[10px] uppercase">
+                      <span className="rounded bg-zinc-950/70 px-1.5 py-0.5 text-[10px]">
                         {node.state}
                       </span>
                     </div>
@@ -256,7 +256,7 @@ export function DualGraphView({
             <div className="flex items-center gap-2">
               <ShieldAlert className="h-4 w-4 text-emerald-400" />
               <h3 className="text-sm font-semibold text-zinc-100">
-                Asset Coverage Graph ({testedCount}/{assets.length} · {coveragePct}%)
+                asset coverage graph ({testedCount}/{assets.length} · {coveragePct}%)
               </h3>
             </div>
           </div>
@@ -279,7 +279,7 @@ export function DualGraphView({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-mono text-[10px] uppercase text-zinc-400">
+                      <span className="font-mono text-[10px] text-zinc-400">
                         {asset.type}
                       </span>
                       <span className="font-mono text-[10px] text-zinc-500">#{asset.id}</span>
@@ -290,7 +290,7 @@ export function DualGraphView({
                       )}
                     </div>
                     <span
-                      className={`rounded px-1.5 py-0.5 font-mono text-[10px] uppercase ${
+                      className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
                         asset.tested
                           ? 'bg-emerald-500/15 text-emerald-300'
                           : 'bg-zinc-800 text-zinc-400'
@@ -330,7 +330,7 @@ export function DualGraphView({
         <div className="mb-3 flex items-center gap-2">
           <Activity className="h-4 w-4 text-sky-400" />
           <h3 className="text-sm font-semibold text-zinc-100">
-            Execution Activity & Worker Traces
+            execution activity & worker traces
           </h3>
         </div>
         <div className="divide-y divide-zinc-800/80">
@@ -341,7 +341,7 @@ export function DualGraphView({
                   <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-300">
                     {act.worker}
                   </span>
-                  <span className="font-mono text-[10px] uppercase text-violet-400">{act.kind}</span>
+                  <span className="font-mono text-[10px] text-violet-400">{act.kind}</span>
                   {act.tool && (
                     <span className="font-mono text-[10px] text-sky-300">{act.tool}</span>
                   )}
@@ -349,7 +349,7 @@ export function DualGraphView({
                 </div>
                 <span className="font-mono text-[10px] text-zinc-500">
                   {act.input_tokens + act.output_tokens} tok ·{' '}
-                  {new Date(act.created_at).toLocaleTimeString()}
+                  {new Date(act.created_at).toLocaleTimeString('en-GB')}
                 </span>
               </div>
               <p className="mt-1 pl-1 font-mono text-[11px] text-zinc-400">{act.detail}</p>

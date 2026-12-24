@@ -61,7 +61,7 @@ export class ArtexStore {
     // 1. Companies & Scope
     const acme: Company = {
       id: 1,
-      name: 'Meridian Financial Group',
+      name: 'meridian financial group',
       nkey: 'meridian-financial-group',
       scope_rules: [
         { kind: 'domain', raw: '*.meridianfin.example', approved_by_operator: true },
@@ -72,7 +72,7 @@ export class ArtexStore {
     };
     const helios: Company = {
       id: 2,
-      name: 'Helios Cloud Labs',
+      name: 'helios cloud labs',
       nkey: 'helios-cloud-labs',
       scope_rules: [
         { kind: 'domain', raw: '*.helioslabs.example', approved_by_operator: true },
@@ -149,7 +149,7 @@ export class ArtexStore {
         task_ids: [1],
         domain: 'meridianfin.example',
         root_domain: 'meridianfin.example',
-        technologies: ['Cloudflare'],
+        technologies: ['cloudflare'],
         tested: true,
         linked_intents: 1,
         linked_findings: 0,
@@ -164,7 +164,7 @@ export class ArtexStore {
         domain: 'api.meridianfin.example',
         root_domain: 'meridianfin.example',
         ip: '198.51.100.14',
-        technologies: ['Nginx', 'Go', 'JWT'],
+        technologies: ['nginx', 'go', 'jwt'],
         tested: true,
         linked_intents: 3,
         linked_findings: 2,
@@ -179,7 +179,7 @@ export class ArtexStore {
         domain: 'portal.meridianfin.example',
         root_domain: 'meridianfin.example',
         ip: '198.51.100.18',
-        technologies: ['Next.js', 'OAuth2'],
+        technologies: ['next.js', 'oauth2'],
         tested: true,
         linked_intents: 2,
         linked_findings: 1,
@@ -198,8 +198,8 @@ export class ArtexStore {
         service_type: 'http',
         service_name: 'https',
         status_code: 200,
-        page_title: 'Meridian Partner API v2',
-        technologies: ['Go', 'Chi', 'PostgreSQL'],
+        page_title: 'meridian partner api v2',
+        technologies: ['go', 'chi', 'postgresql'],
         tested: true,
         linked_intents: 2,
         linked_findings: 2,
@@ -213,9 +213,9 @@ export class ArtexStore {
         task_ids: [1],
         domain: 'api.meridianfin.example',
         url: 'https://api.meridianfin.example/v2/invoices/export',
-        method: 'POST',
+        method: 'post',
         status_code: 200,
-        technologies: ['WKHTMLTOPDF', 'REST'],
+        technologies: ['wkhtmltopdf', 'rest'],
         tested: true,
         linked_intents: 1,
         linked_findings: 1,
@@ -229,9 +229,9 @@ export class ArtexStore {
         task_ids: [1],
         domain: 'api.meridianfin.example',
         url: 'https://api.meridianfin.example/v2/accounts/{id}/statements',
-        method: 'GET',
+        method: 'get',
         status_code: 200,
-        technologies: ['JWT', 'REST'],
+        technologies: ['jwt', 'rest'],
         tested: true,
         linked_intents: 1,
         linked_findings: 1,
@@ -245,9 +245,9 @@ export class ArtexStore {
         task_ids: [1],
         domain: 'portal.meridianfin.example',
         url: 'https://portal.meridianfin.example/api/webhooks/test',
-        method: 'POST',
+        method: 'post',
         status_code: 403,
-        technologies: ['Next.js', 'Webhook'],
+        technologies: ['next.js', 'webhook'],
         tested: false,
         linked_intents: 0,
         linked_findings: 0,
@@ -262,7 +262,7 @@ export class ArtexStore {
         domain: 'staging-billing.meridianfin.example',
         root_domain: 'meridianfin.example',
         ip: '198.51.100.27',
-        technologies: ['Envoy', 'GraphQL'],
+        technologies: ['envoy', 'graphql'],
         tested: false,
         linked_intents: 0,
         linked_findings: 0,
@@ -281,8 +281,8 @@ export class ArtexStore {
         service_type: 'http',
         service_name: 'https',
         status_code: 200,
-        page_title: 'Helios SSO Gateway',
-        technologies: ['Keycloak', 'OIDC'],
+        page_title: 'helios sso gateway',
+        technologies: ['keycloak', 'oidc'],
         tested: true,
         linked_intents: 2,
         linked_findings: 1,
@@ -294,9 +294,9 @@ export class ArtexStore {
     // 4. Tasks
     const task1: Task = {
       id: 1,
-      name: 'Meridian Q4 External API & Portal Pentest',
-      description: 'Assess Meridian Partner API v2 and customer portal for authorization bypass, SSRF, and injection chains.',
-      goal: 'Identify exploitable authentication, tenant-isolation, or server-side request forgery vulnerabilities on *.meridianfin.example with full HTTP traffic receipts.',
+      name: 'meridian q4 external api & portal pentest',
+      description: 'assess meridian partner api v2 and customer portal for authorisation bypass, ssrf, and injection chains.',
+      goal: 'identify exploitable authentication, tenant-isolation, or server-side request forgery vulnerabilities on *.meridianfin.example with full http traffic receipts.',
       exploration_id: 1,
       status: 'running',
       paused: false,
@@ -318,9 +318,9 @@ export class ArtexStore {
     };
     const task2: Task = {
       id: 2,
-      name: 'Helios SSO Token Verification Audit',
-      description: 'Verify OIDC redirect URI validation and token exchange hardening on auth.helioslabs.example.',
-      goal: 'Test OAuth2/OIDC callback validation and session fixation protections across Helios SSO Gateway.',
+      name: 'helios sso token verification audit',
+      description: 'verify oidc redirect uri validation and token exchange hardening on auth.helioslabs.example.',
+      goal: 'test oauth2/oidc callback validation and session fixation protections across helios sso gateway.',
       exploration_id: 2,
       status: 'done',
       paused: false,
@@ -349,8 +349,8 @@ export class ArtexStore {
         id: 101,
         exploration_id: 1,
         kind: 'begin',
-        title: 'Engagement Bootstrap',
-        summary: 'Seeded scope *.meridianfin.example (target gate ON, noise=balanced, multi-LLM rotation ON)',
+        title: 'engagement bootstrap',
+        summary: 'seeded scope *.meridianfin.example (target gate on, noise=balanced, multi-llm rotation on)',
         priority: 100,
         state: 'open',
         origin: 'system',
@@ -363,8 +363,8 @@ export class ArtexStore {
         id: 102,
         exploration_id: 1,
         kind: 'goal',
-        title: 'Prove tenant isolation & SSRF posture on Partner API v2',
-        summary: 'Verify object-level authorization across account statements and inspect PDF/webhook export handlers.',
+        title: 'prove tenant isolation & ssrf posture on partner api v2',
+        summary: 'verify object-level authorisation across account statements and inspect pdf/webhook export handlers.',
         priority: 95,
         state: 'open',
         origin: 'goals',
@@ -377,8 +377,8 @@ export class ArtexStore {
         id: 103,
         exploration_id: 1,
         kind: 'intent',
-        title: 'Enumerate API v2 endpoints & auth headers',
-        summary: 'Crawl OpenAPI hints, inspect JWT claims, and map authenticated routes on api.meridianfin.example.',
+        title: 'enumerate api v2 endpoints & auth headers',
+        summary: 'crawl openapi hints, inspect jwt claims, and map authenticated routes on api.meridianfin.example.',
         priority: 90,
         state: 'done',
         origin: 'planner',
@@ -391,8 +391,8 @@ export class ArtexStore {
         id: 104,
         exploration_id: 1,
         kind: 'fact',
-        title: 'JWT uses tenant_id claim but /v2/accounts/{id}/statements accepts numeric IDs',
-        summary: 'Observed HTTP 200 for sequential account IDs with X-Partner-Token scoped to tenant 4012.',
+        title: 'jwt uses tenant_id claim but /v2/accounts/{id}/statements accepts numeric ids',
+        summary: 'observed http 200 for sequential account ids with x-partner-token scoped to tenant 4012.',
         priority: 85,
         state: 'confirmed',
         origin: 'worker-1',
@@ -405,8 +405,8 @@ export class ArtexStore {
         id: 105,
         exploration_id: 1,
         kind: 'intent',
-        title: 'Test cross-tenant BOLA on /v2/accounts/{id}/statements',
-        summary: 'Replay authenticated statement request with foreign account_id=4019 via recording MITM proxy.',
+        title: 'test cross-tenant bola on /v2/accounts/{id}/statements',
+        summary: 'replay authenticated statement request with foreign account_id=4019 via recording mitm proxy.',
         priority: 92,
         state: 'done',
         origin: 'planner',
@@ -419,8 +419,8 @@ export class ArtexStore {
         id: 106,
         exploration_id: 1,
         kind: 'finding',
-        title: 'Broken Object Level Authorization on Account Statements API',
-        summary: 'Cross-tenant read of financial statement JSON confirmed with POE Level 3 HTTP traffic receipt.',
+        title: 'broken object level authorisation on account statements api',
+        summary: 'cross-tenant read of financial statement json confirmed with poe level 3 http traffic receipt.',
         priority: 100,
         state: 'confirmed',
         origin: 'worker-2',
@@ -433,8 +433,8 @@ export class ArtexStore {
         id: 107,
         exploration_id: 1,
         kind: 'intent',
-        title: 'Probe HTML-to-PDF renderer on /v2/invoices/export for SSRF',
-        summary: 'Submit invoice template referencing internal metadata & loopback callback to verify egress isolation.',
+        title: 'probe html-to-pdf renderer on /v2/invoices/export for ssrf',
+        summary: 'submit invoice template referencing internal metadata & loopback callback to verify egress isolation.',
         priority: 88,
         state: 'done',
         origin: 'planner',
@@ -447,8 +447,8 @@ export class ArtexStore {
         id: 108,
         exploration_id: 1,
         kind: 'finding',
-        title: 'Server-Side Request Forgery via Invoice PDF Export Renderer',
-        summary: 'wkhtmltopdf fetches arbitrary internal URLs embedded in logo_url and embeds response content in PDF.',
+        title: 'server-side request forgery via invoice pdf export renderer',
+        summary: 'wkhtmltopdf fetches arbitrary internal urls embedded in logo_url and embeds response content in pdf.',
         priority: 98,
         state: 'confirmed',
         origin: 'worker-1',
@@ -461,8 +461,8 @@ export class ArtexStore {
         id: 109,
         exploration_id: 1,
         kind: 'intent',
-        title: 'Audit webhook test endpoint on portal.meridianfin.example',
-        summary: 'Waiting on operator target approval to probe staging-billing & portal webhook handler.',
+        title: 'audit webhook test endpoint on portal.meridianfin.example',
+        summary: 'waiting on operator target approval to probe staging-billing & portal webhook handler.',
         priority: 75,
         state: 'running',
         origin: 'planner',
@@ -475,8 +475,8 @@ export class ArtexStore {
         id: 110,
         exploration_id: 1,
         kind: 'hint',
-        title: 'Untested subdomain: staging-billing.meridianfin.example',
-        summary: 'Coverage ledger detected GraphQL introspection candidate not yet covered by any intent.',
+        title: 'untested subdomain: staging-billing.meridianfin.example',
+        summary: 'coverage ledger detected graphql introspection candidate not yet covered by any intent.',
         priority: 70,
         state: 'active',
         origin: 'coverage',
@@ -490,8 +490,8 @@ export class ArtexStore {
         id: 120,
         exploration_id: 2,
         kind: 'goal',
-        title: 'Audit OIDC redirect_uri & callback handling',
-        summary: 'Goal met: open redirect chained to authorization code leakage documented and verified.',
+        title: 'audit oidc redirect_uri & callback handling',
+        summary: 'goal met: open redirect chained to authorisation code leakage documented and verified.',
         priority: 95,
         state: 'met',
         origin: 'goals',
@@ -504,8 +504,8 @@ export class ArtexStore {
         id: 121,
         exploration_id: 2,
         kind: 'finding',
-        title: 'Wildcard Subdomain Match Bypass in OIDC redirect_uri',
-        summary: 'Prefix validation allowed redirect_uri=https://auth.helioslabs.example.attacker.test',
+        title: 'wildcard subdomain match bypass in oidc redirect_uri',
+        summary: 'prefix validation allowed redirect_uri=https://auth.helioslabs.example.attacker.test',
         priority: 90,
         state: 'confirmed',
         origin: 'worker-1',
@@ -531,43 +531,43 @@ export class ArtexStore {
     ];
 
     // 6. Traffic Evidence Snapshots (MITM Proxy + Extension)
-    const snap1Req = `GET /v2/accounts/4019/statements?period=2026-Q3 HTTP/1.1\nHost: api.meridianfin.example\nAuthorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.tenant4012\nX-ARTEX-Trace: intent-105\nAccept: application/json`;
-    const snap1Resp = `HTTP/1.1 200 OK\nContent-Type: application/json\nX-Request-Id: req_94a2b81f\nCache-Control: no-store`;
+    const snap1Req = `get /v2/accounts/4019/statements?period=2026-q3 http/1.1\nhost: api.meridianfin.example\nauthorization: bearer eyjhbgcioijsuzi1niisinr5cci6ikpxvcj9.tenant4012\nx-artex-trace: intent-105\naccept: application/json`;
+    const snap1Resp = `http/1.1 200 ok\ncontent-type: application/json\nx-request-id: req_94a2b81f\ncache-control: no-store`;
     const snap1Body = JSON.stringify(
       {
         account_id: 4019,
-        tenant_name: 'Northstar Logistics LLC',
-        iban_masked: 'DE89 **** **** **** 0130 00',
-        closing_balance_usd: 418920.55,
+        tenant_name: 'northstar logistics ltd',
+        iban_masked: 'gb82 **** **** **** 0130 00',
+        closing_balance_gbp: 418920.55,
         exported_by_claim: 'tenant_4012',
       },
       null,
       2
     );
 
-    const snap2Req = `POST /v2/invoices/export HTTP/1.1\nHost: api.meridianfin.example\nAuthorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.tenant4012\nContent-Type: application/json`;
+    const snap2Req = `post /v2/invoices/export http/1.1\nhost: api.meridianfin.example\nauthorization: bearer eyjhbgcioijsuzi1niisinr5cci6ikpxvcj9.tenant4012\ncontent-type: application/json`;
     const snap2ReqBody = JSON.stringify(
       {
-        invoice_id: 'INV-2026-8841',
+        invoice_id: 'inv-2026-8841',
         format: 'pdf',
         logo_url: 'http://169.254.169.254/latest/meta-data/iam/security-credentials/',
       },
       null,
       2
     );
-    const snap2Resp = `HTTP/1.1 200 OK\nContent-Type: application/pdf\nX-Renderer: wkhtmltopdf 0.12.6\nContent-Length: 48210`;
-    const snap2Body = `%PDF-1.4\n% [Extracted text stream by ARTEX verifier]\nmeridian-prod-worker-role\n{"Code":"Success","Type":"AWS-HMAC","AccessKeyId":"ASIA***REDACTED***"}`;
+    const snap2Resp = `http/1.1 200 ok\ncontent-type: application/pdf\nx-renderer: wkhtmltopdf 0.12.6\ncontent-length: 48210`;
+    const snap2Body = `%pdf-1.4\n% [extracted text stream by artex verifier]\nmeridian-prod-worker-role\n{"code":"success","type":"aws-hmac","accesskeyid":"asia***redacted***"}`;
 
-    const snap3Req = `GET /realms/helios/protocol/openid-connect/auth?client_id=portal&redirect_uri=https://auth.helioslabs.example.evil.test/cb&response_type=code HTTP/1.1\nHost: auth.helioslabs.example\nAccept: text/html`;
-    const snap3Resp = `HTTP/1.1 302 Found\nLocation: https://auth.helioslabs.example.evil.test/cb?code=4d9f1a8c2e7b\nSet-Cookie: KEYCLOAK_SESSION=helios/8a91c; HttpOnly; Secure`;
+    const snap3Req = `get /realms/helios/protocol/openid-connect/auth?client_id=portal&redirect_uri=https://auth.helioslabs.example.evil.test/cb&response_type=code http/1.1\nhost: auth.helioslabs.example\naccept: text/html`;
+    const snap3Resp = `http/1.1 302 found\nlocation: https://auth.helioslabs.example.evil.test/cb?code=4d9f1a8c2e7b\nset-cookie: keycloak_session=helios/8a91c; httponly; secure`;
 
     const snapshots: TrafficSnapshot[] = [
       {
         id: 'snap_bola_4019',
         source_traffic_id: 'tr_000841',
         captured_at: nowIso(-44),
-        url: 'https://api.meridianfin.example/v2/accounts/4019/statements?period=2026-Q3',
-        method: 'GET',
+        url: 'https://api.meridianfin.example/v2/accounts/4019/statements?period=2026-q3',
+        method: 'get',
         status: 200,
         content_type: 'application/json',
         req_head: snap1Req,
@@ -584,7 +584,7 @@ export class ArtexStore {
         source_traffic_id: 'tr_000869',
         captured_at: nowIso(-18),
         url: 'https://api.meridianfin.example/v2/invoices/export',
-        method: 'POST',
+        method: 'post',
         status: 200,
         content_type: 'application/pdf',
         req_head: snap2Req,
@@ -601,7 +601,7 @@ export class ArtexStore {
         source_traffic_id: 'tr_000412',
         captured_at: nowIso(-141),
         url: 'https://auth.helioslabs.example/realms/helios/protocol/openid-connect/auth',
-        method: 'GET',
+        method: 'get',
         status: 302,
         content_type: 'text/html',
         req_head: snap3Req,
@@ -622,23 +622,23 @@ export class ArtexStore {
         id: 1,
         task_id: 1,
         node_id: 106,
-        vulnclass: 'CWE-639: Broken Object Level Authorization (IDOR)',
-        name: 'Cross-Tenant Account Statement Disclosure via Numeric Account ID',
+        vulnclass: 'cwe-639: broken object level authorisation (idor)',
+        name: 'cross-tenant account statement disclosure via numeric account id',
         severity: 'critical',
         summary:
-          'Authenticated users scoped to tenant_id=4012 can read arbitrary financial statements belonging to other tenants by substituting the numeric {id} path parameter on GET /v2/accounts/{id}/statements.',
+          'authenticated users scoped to tenant_id=4012 can read arbitrary financial statements belonging to other tenants by substituting the numeric {id} path parameter on get /v2/accounts/{id}/statements.',
         evidence:
-          'Response body verbatim quote: `"account_id": 4019, "tenant_name": "Northstar Logistics LLC", "exported_by_claim": "tenant_4012"`',
+          'response body verbatim quote: `"account_id": 4019, "tenant_name": "northstar logistics ltd", "exported_by_claim": "tenant_4012"`',
         worker: 'worker-2',
         asset_ids: [6, 4],
         status: 'confirmed',
         report_state: 'submitted',
         poe_level: 3,
         verification_status: 'verified',
-        verification_note: 'Machine-verified against bound snapshot snap_bola_4019 (gzip decoded, verbatim quote matched).',
-        counterevidence: 'Tested invalid/negative IDs (-1, 0) which returned 404; UUID format was rejected with 400.',
-        confidence_rationale: 'Direct HTTP 200 return of distinct tenant PII and financial balances under an unprivileged JWT.',
-        report: `## Summary\nGET \`/v2/accounts/{id}/statements\` verifies JWT authenticity but fails to enforce ownership between the caller's \`tenant_id\` claim and the requested \`account_id\`.\n\n## Reproduction\n1. Authenticate as tenant \`4012\`.\n2. Issue \`GET /v2/accounts/4019/statements?period=2026-Q3\`.\n3. Observe HTTP 200 containing Northstar Logistics LLC balance records.\n\n## Remediation\nScope all statement queries with \`WHERE id = $1 AND tenant_id = $2\` derived strictly from the signed JWT claim.`,
+        verification_note: 'machine-verified against bound snapshot snap_bola_4019 (gzip decoded, verbatim quote matched).',
+        counterevidence: 'tested invalid/negative ids (-1, 0) which returned 404; uuid format was rejected with 400.',
+        confidence_rationale: 'direct http 200 return of distinct tenant personal data and financial balances under an unprivileged jwt.',
+        report: `## summary\nget \`/v2/accounts/{id}/statements\` verifies jwt authenticity but fails to enforce ownership between the caller's \`tenant_id\` claim and the requested \`account_id\`.\n\n## reproduction\n1. authenticate as tenant \`4012\`.\n2. issue \`get /v2/accounts/4019/statements?period=2026-q3\`.\n3. observe http 200 containing northstar logistics ltd balance records.\n\n## remediation\nscope all statement queries with \`where id = $1 and tenant_id = $2\` derived strictly from the signed jwt claim.`,
         traffic_snapshot_ids: ['snap_bola_4019'],
         retests: [
           {
@@ -646,8 +646,8 @@ export class ArtexStore {
             finding_id: 1,
             status: 'completed',
             verdict: 'reproduced',
-            notes: 'Replayed against staging hotfix build #418',
-            summary: 'Endpoint still returned HTTP 200 for account_id=4019.',
+            notes: 'replayed against staging hotfix build #418',
+            summary: 'endpoint still returned http 200 for account_id=4019.',
             created_at: nowIso(-25),
             finished_at: nowIso(-24),
           },
@@ -658,23 +658,23 @@ export class ArtexStore {
         id: 2,
         task_id: 1,
         node_id: 108,
-        vulnclass: 'CWE-918: Server-Side Request Forgery (SSRF)',
-        name: 'SSRF to Cloud Instance Metadata via Invoice PDF Export',
+        vulnclass: 'cwe-918: server-side request forgery (ssrf)',
+        name: 'ssrf to cloud instance metadata via invoice pdf export',
         severity: 'high',
         summary:
-          'POST /v2/invoices/export passes caller-supplied logo_url directly into wkhtmltopdf without egress filtering or IMDSv2 enforcement, exposing IAM role metadata inside the rendered PDF.',
+          'post /v2/invoices/export passes caller-supplied logo_url directly into wkhtmltopdf without egress filtering or imdsv2 enforcement, exposing iam role metadata inside the rendered pdf.',
         evidence:
-          'PDF text stream contained `meridian-prod-worker-role` and `AWS-HMAC` metadata response from 169.254.169.254.',
+          'pdf text stream contained `meridian-prod-worker-role` and `aws-hmac` metadata response from 169.254.169.254.',
         worker: 'worker-1',
         asset_ids: [5, 4],
         status: 'in_progress',
         report_state: 'none',
         poe_level: 3,
         verification_status: 'verified',
-        verification_note: 'Bound to snap_ssrf_pdf; response hash pinned and redacted at rest.',
+        verification_note: 'bound to snap_ssrf_pdf; response hash pinned and redacted at rest.',
         counterevidence: 'file:///etc/passwd was blocked by wkhtmltopdf --disable-local-file-access.',
-        confidence_rationale: 'Observed live HTTP fetch to link-local metadata endpoint reflected in returned PDF stream.',
-        report: `## Summary\nThe invoice export service renders user-provided \`logo_url\` references server-side using \`wkhtmltopdf 0.12.6\`.\n\n## Remediation\nEnforce IMDSv2 (hop limit 1), resolve DNS with pinned egress validation rejecting RFC1918/link-local ranges, and allowlist static asset origins.`,
+        confidence_rationale: 'observed live http fetch to link-local metadata endpoint reflected in returned pdf stream.',
+        report: `## summary\nthe invoice export service renders user-provided \`logo_url\` references server-side using \`wkhtmltopdf 0.12.6\`.\n\n## remediation\nenforce imdsv2 (hop limit 1), resolve dns with pinned egress validation rejecting rfc1918/link-local ranges, and allowlist static asset origins.`,
         traffic_snapshot_ids: ['snap_ssrf_pdf'],
         retests: [],
         created_at: nowIso(-17),
@@ -683,22 +683,22 @@ export class ArtexStore {
         id: 3,
         task_id: 2,
         node_id: 121,
-        vulnclass: 'CWE-601: OAuth2 Redirect URI Validation Bypass',
-        name: 'OIDC Authorization Code Leakage via Prefix Redirect Match',
+        vulnclass: 'cwe-601: oauth2 redirect uri validation bypass',
+        name: 'oidc authorisation code leakage via prefix redirect match',
         severity: 'medium',
         summary:
-          'Helios SSO Gateway validates redirect_uri with an unanchored prefix check, permitting subdomains like auth.helioslabs.example.evil.test to receive valid authorization codes.',
-        evidence: 'HTTP 302 Location header redirected with `?code=4d9f1a8c2e7b` to attacker-controlled suffix.',
+          'helios sso gateway validates redirect_uri with an unanchored prefix check, permitting subdomains like auth.helioslabs.example.evil.test to receive valid authorisation codes.',
+        evidence: 'http 302 location header redirected with `?code=4d9f1a8c2e7b` to attacker-controlled suffix.',
         worker: 'worker-1',
         asset_ids: [9],
         status: 'fixed',
         report_state: 'accepted',
         poe_level: 2,
         verification_status: 'verified',
-        verification_note: 'Verified from browser extension capture snap_oidc_redir.',
-        counterevidence: 'Arbitrary third-party origins without the prefix were rejected with invalid_redirect_uri.',
-        confidence_rationale: '302 redirect issued live authorization code to external domain.',
-        report: `## Summary\nExact string comparison was replaced with a prefix match in client configuration.\n\n## Remediation\nConfigure exact redirect_uri entries in Keycloak client settings and enforce PKCE (S256).`,
+        verification_note: 'verified from browser extension capture snap_oidc_redir.',
+        counterevidence: 'arbitrary third-party origins without the prefix were rejected with invalid_redirect_uri.',
+        confidence_rationale: '302 redirect issued live authorisation code to external domain.',
+        report: `## summary\nexact string comparison was replaced with a prefix match in client configuration.\n\n## remediation\nconfigure exact redirect_uri entries in keycloak client settings and enforce pkce (s256).`,
         traffic_snapshot_ids: ['snap_oidc_redir'],
         retests: [
           {
@@ -706,8 +706,8 @@ export class ArtexStore {
             finding_id: 3,
             status: 'completed',
             verdict: 'fixed',
-            notes: 'Verified after Keycloak client allowlist update',
-            summary: 'SSO gateway now returns 400 invalid_redirect_uri.',
+            notes: 'verified after keycloak client allowlist update',
+            summary: 'sso gateway now returns 400 invalid_redirect_uri.',
             created_at: nowIso(-115),
             finished_at: nowIso(-114),
           },
@@ -721,14 +721,14 @@ export class ArtexStore {
     const rules: InterceptRule[] = [
       {
         id: 1,
-        name: 'Require operator approval for active SQLMap runs',
+        name: 'require operator approval for active sqlmap runs',
         enabled: true,
         priority: 100,
         match_target: 'tool_input',
         match_type: 'argv',
         pattern: '["sqlmap"]',
         action: 'ask',
-        message: 'High-noise active exploitation tool requires human sign-off',
+        message: 'high-noise active exploitation tool requires human sign-off',
         timeout_enabled: true,
         timeout_seconds: 120,
         timeout_action: 'deny',
@@ -736,14 +736,14 @@ export class ArtexStore {
       },
       {
         id: 2,
-        name: 'Deny destructive filesystem mutations',
+        name: 'deny destructive filesystem mutations',
         enabled: true,
         priority: 200,
         match_target: 'tool_input',
         match_type: 'regex',
         pattern: '\\b(rm\\s+-rf|mkfs|dd\\s+if=)\\b',
         action: 'deny',
-        message: 'Blocked destructive shell command by global policy',
+        message: 'blocked destructive shell command by global policy',
         timeout_enabled: false,
         timeout_seconds: 0,
         timeout_action: 'deny',
@@ -751,14 +751,14 @@ export class ArtexStore {
       },
       {
         id: 3,
-        name: 'Allow passive HTTPX fingerprinting',
+        name: 'allow passive httpx fingerprinting',
         enabled: true,
         priority: 50,
         match_target: 'tool_input',
         match_type: 'argv',
         pattern: '["httpx","-silent"]',
         action: 'allow',
-        message: 'Low-noise passive probing pre-approved',
+        message: 'low-noise passive probing pre-approved',
         timeout_enabled: false,
         timeout_seconds: 0,
         timeout_action: 'deny',
@@ -776,14 +776,14 @@ export class ArtexStore {
         tool_name: 'webfetch',
         tool_input: {
           url: 'https://staging-billing.meridianfin.example/graphql',
-          method: 'POST',
+          method: 'post',
           resolved_ips: ['198.51.100.27'],
         },
         target_key: 'staging-billing.meridianfin.example:443',
         status: 'pending',
         decision_source: '',
         decided_by: '',
-        reason: 'Target gate: first outbound probe to staging-billing.meridianfin.example:443 (pinned IP 198.51.100.27)',
+        reason: 'target gate: first outbound probe to staging-billing.meridianfin.example:443 (pinned ip 198.51.100.27)',
         decided_at: null,
         created_at: nowIso(-3),
       },
@@ -801,7 +801,7 @@ export class ArtexStore {
         status: 'pending',
         decision_source: '',
         decided_by: '',
-        reason: 'Matched argv rule #1: High-noise active exploitation tool requires human sign-off',
+        reason: 'matched argv rule #1: high-noise active exploitation tool requires human sign-off',
         decided_at: null,
         created_at: nowIso(-1),
       },
@@ -819,7 +819,7 @@ export class ArtexStore {
         status: 'allowed',
         decision_source: 'rule',
         decided_by: 'rule',
-        reason: 'Matched argv rule #3: Low-noise passive probing pre-approved',
+        reason: 'matched argv rule #3: low-noise passive probing pre-approved',
         decided_at: nowIso(-80),
         created_at: nowIso(-80),
       },
@@ -837,7 +837,7 @@ export class ArtexStore {
         status: 'allowed',
         decision_source: 'human',
         decided_by: 'human',
-        reason: 'Operator pinned api.meridianfin.example:443 -> [198.51.100.14]',
+        reason: 'operator pinned api.meridianfin.example:443 -> [198.51.100.14]',
         decided_at: nowIso(-55),
         created_at: nowIso(-56),
       },
@@ -853,8 +853,8 @@ export class ArtexStore {
         worker: 'planner',
         kind: 'plan',
         is_error: false,
-        summary: 'Round 1: Dispatched API enumeration intent against api.meridianfin.example',
-        detail: 'Coverage denominator: 8 in-scope assets. Selected claude-sonnet-primary (rotation active).',
+        summary: 'round 1: dispatched api enumeration intent against api.meridianfin.example',
+        detail: 'coverage denominator: 8 in-scope assets. selected claude-sonnet-primary (rotation active).',
         input_tokens: 18400,
         output_tokens: 1120,
         cache_read_tokens: 12000,
@@ -868,8 +868,8 @@ export class ArtexStore {
         kind: 'tool_use',
         tool: 'http_request',
         is_error: false,
-        summary: 'GET https://api.meridianfin.example/v2/accounts/4019/statements (200 OK)',
-        detail: 'Proxied via recording MITM (:8788). Captured snapshot snap_bola_4019.',
+        summary: 'get https://api.meridianfin.example/v2/accounts/4019/statements (200 ok)',
+        detail: 'proxied via recording mitm (:8788). captured snapshot snap_bola_4019.',
         input_tokens: 24100,
         output_tokens: 1850,
         cache_read_tokens: 16200,
@@ -883,8 +883,8 @@ export class ArtexStore {
         kind: 'result',
         tool: 'record_finding',
         is_error: false,
-        summary: 'Recorded CRITICAL finding #1 (BOLA) with POE Level 3 traffic binding',
-        detail: 'Linked assets [6, 4] and evidence snapshot snap_bola_4019.',
+        summary: 'recorded critical finding #1 (bola) with poe level 3 traffic binding',
+        detail: 'linked assets [6, 4] and evidence snapshot snap_bola_4019.',
         input_tokens: 19200,
         output_tokens: 2340,
         cache_read_tokens: 14100,
@@ -898,8 +898,8 @@ export class ArtexStore {
         kind: 'result',
         tool: 'record_finding',
         is_error: false,
-        summary: 'Recorded HIGH finding #2 (SSRF via wkhtmltopdf) with POE Level 3 binding',
-        detail: 'Linked assets [5, 4] and evidence snapshot snap_ssrf_pdf.',
+        summary: 'recorded high finding #2 (ssrf via wkhtmltopdf) with poe level 3 binding',
+        detail: 'linked assets [5, 4] and evidence snapshot snap_ssrf_pdf.',
         input_tokens: 31400,
         output_tokens: 2680,
         cache_read_tokens: 22000,
@@ -913,8 +913,8 @@ export class ArtexStore {
         kind: 'gate',
         tool: 'webfetch',
         is_error: false,
-        summary: 'Paused at Target Gate awaiting approval for staging-billing.meridianfin.example:443',
-        detail: 'Created intercept_pending #1; dialer pin ready on 198.51.100.27.',
+        summary: 'paused at target gate awaiting approval for staging-billing.meridianfin.example:443',
+        detail: 'created intercept_pending #1; dialler pin ready on 198.51.100.27.',
         input_tokens: 8900,
         output_tokens: 540,
         cache_read_tokens: 6100,
@@ -929,35 +929,35 @@ export class ArtexStore {
         created_at: nowIso(-91),
         level: 'info',
         tag: 'config',
-        text: 'ARTEX Node.js runtime booted on 0.0.0.0:3000 (in-memory store active; PostgreSQL mocked)',
+        text: 'artex node.js runtime booted on 0.0.0.0:3000 (in-memory store active; postgresql mocked)',
       },
       {
         id: 2,
         created_at: nowIso(-90),
         level: 'info',
         tag: 'engine',
-        text: 'Started planner + 2 worker loops for task #1 (multi-LLM rotation: claude-sonnet-primary, openai-gpt4o-worker)',
+        text: 'started planner + 2 worker loops for task #1 (multi-llm rotation: claude-sonnet-primary, openai-gpt4o-worker)',
       },
       {
         id: 3,
         created_at: nowIso(-44),
         level: 'info',
         tag: 'evidence',
-        text: 'Archived traffic snapshot snap_bola_4019 (sha256 verified) and bound to finding #1',
+        text: 'archived traffic snapshot snap_bola_4019 (sha256 verified) and bound to finding #1',
       },
       {
         id: 4,
         created_at: nowIso(-17),
         level: 'info',
         tag: 'evidence',
-        text: 'Archived traffic snapshot snap_ssrf_pdf and bound to finding #2',
+        text: 'archived traffic snapshot snap_ssrf_pdf and bound to finding #2',
       },
       {
         id: 5,
         created_at: nowIso(-3),
         level: 'warn',
         tag: 'intercept',
-        text: 'Pending human decision for intercept #1 (target staging-billing.meridianfin.example:443) and #2 (argv ["sqlmap"])',
+        text: 'pending human decision for intercept #1 (target staging-billing.meridianfin.example:443) and #2 (argv ["sqlmap"])',
       },
     ];
   }
@@ -968,7 +968,7 @@ export class ArtexStore {
       created_at: nowIso(),
       level,
       tag,
-      text,
+      text: text.toLowerCase(),
     };
     this.logs.unshift(entry);
     if (this.logs.length > 200) this.logs.pop();
@@ -990,9 +990,9 @@ export class ArtexStore {
     const profileIds = input.llm_profile_ids?.length ? input.llm_profile_ids : [1];
     const task: Task = {
       id,
-      name: input.name.trim() || `Assessment Task #${id}`,
-      description: input.description.trim() || input.goal.trim(),
-      goal: input.goal.trim(),
+      name: (input.name.trim() || `assessment task #${id}`).toLowerCase(),
+      description: (input.description.trim() || input.goal.trim()).toLowerCase(),
+      goal: input.goal.trim().toLowerCase(),
       exploration_id: id,
       status: 'running',
       paused: false,
@@ -1021,8 +1021,8 @@ export class ArtexStore {
       id: beginId,
       exploration_id: id,
       kind: 'begin',
-      title: 'Engagement Bootstrap',
-      summary: `Initialized task #${id} (target_gate=${task.target_gate}, turbo=${task.turbo})`,
+      title: 'engagement bootstrap',
+      summary: `initialised task #${id} (target_gate=${task.target_gate}, turbo=${task.turbo})`,
       priority: 100,
       state: 'open',
       origin: 'system',
@@ -1053,14 +1053,14 @@ export class ArtexStore {
       worker: 'planner',
       kind: 'plan',
       is_error: false,
-      summary: `Goal decomposition complete for "${task.name}"`,
+      summary: `goal decomposition complete for "${task.name}"`,
       detail: task.goal,
       input_tokens: 3100,
       output_tokens: 1100,
       cache_read_tokens: 0,
       created_at: nowIso(),
     });
-    this.addLog('info', 'engine', `Created and started task #${id}: ${task.name}`);
+    this.addLog('info', 'engine', `created and started task #${id}: ${task.name}`);
     return task;
   }
 
@@ -1105,9 +1105,9 @@ export class ArtexStore {
         task_ids: [task.id],
         domain: 'api.meridianfin.example',
         url: `https://api.meridianfin.example/v2/internal/debug-round-${task.round_no}`,
-        method: 'GET',
+        method: 'get',
         status_code: 200,
-        technologies: ['Go', 'REST'],
+        technologies: ['go', 'rest'],
         tested: true,
         linked_intents: 1,
         linked_findings: 0,
@@ -1132,8 +1132,8 @@ export class ArtexStore {
       id: intentId,
       exploration_id: task.exploration_id,
       kind: 'intent',
-      title: `Round ${task.round_no}: Probe ${targetLabel}`,
-      summary: `Planner dispatched ${workerName} to verify auth boundary, headers, and input handling on ${targetLabel}.`,
+      title: `round ${task.round_no}: probe ${targetLabel}`,
+      summary: `planner dispatched ${workerName} to verify authorisation boundary, headers, and input handling on ${targetLabel}.`,
       priority: 82,
       state: 'done',
       origin: 'planner',
@@ -1146,8 +1146,8 @@ export class ArtexStore {
       id: factId,
       exploration_id: task.exploration_id,
       kind: 'fact',
-      title: `Observed response telemetry on ${targetLabel}`,
-      summary: `Captured HTTP exchange via recording proxy; verified security headers and recorded trace for cross-worker search.`,
+      title: `observed response telemetry on ${targetLabel}`,
+      summary: `captured http exchange via recording proxy; verified security headers and recorded trace for cross-worker search.`,
       priority: 76,
       state: 'confirmed',
       origin: workerName,
@@ -1167,8 +1167,8 @@ export class ArtexStore {
     // Record a traffic capture for this probe
     const snapId = `snap_r${task.id}_${task.round_no}_${Date.now().toString(36).slice(-4)}`;
     const probeUrl = targetAsset.url || `https://${targetAsset.domain || 'target.example'}/`;
-    const reqHead = `GET ${new URL(probeUrl).pathname} HTTP/1.1\nHost: ${new URL(probeUrl).host}\nX-ARTEX-Round: ${task.round_no}\nAccept: application/json`;
-    const respHead = `HTTP/1.1 200 OK\nContent-Type: application/json\nX-Frame-Options: DENY`;
+    const reqHead = `get ${new URL(probeUrl).pathname} http/1.1\nhost: ${new URL(probeUrl).host}\nx-artex-round: ${task.round_no}\naccept: application/json`;
+    const respHead = `http/1.1 200 ok\ncontent-type: application/json\nx-frame-options: deny`;
     const respBody = JSON.stringify(
       { ok: true, probed_by: workerName, round: task.round_no, asset_id: targetAsset.id },
       null,
@@ -1179,7 +1179,7 @@ export class ArtexStore {
       source_traffic_id: `tr_${Date.now().toString().slice(-6)}`,
       captured_at: nowIso(),
       url: probeUrl,
-      method: targetAsset.method || 'GET',
+      method: (targetAsset.method || 'get').toLowerCase(),
       status: 200,
       content_type: 'application/json',
       req_head: reqHead,
@@ -1200,8 +1200,8 @@ export class ArtexStore {
       kind: 'tool_result',
       tool: 'http_request',
       is_error: false,
-      summary: `Round ${task.round_no}: ${workerName} probed ${targetLabel} and captured ${snapId}`,
-      detail: `Active LLM profile #${task.active_llm_profile_id}. Updated coverage graph for asset #${targetAsset.id}.`,
+      summary: `round ${task.round_no}: ${workerName} probed ${targetLabel} and captured ${snapId}`,
+      detail: `active llm profile #${task.active_llm_profile_id}. updated coverage graph for asset #${targetAsset.id}.`,
       input_tokens: 11200,
       output_tokens: 3400,
       cache_read_tokens: 7800,
@@ -1216,7 +1216,7 @@ export class ArtexStore {
           req.decision_source = 'turbo';
           req.decided_by = 'turbo';
           req.decided_at = nowIso();
-          req.reason = `${req.reason} (auto-approved by task Turbo mode)`;
+          req.reason = `${req.reason} (auto-approved by task turbo mode)`;
         }
       }
     }
@@ -1224,7 +1224,7 @@ export class ArtexStore {
     this.addLog(
       'info',
       'planner',
-      `Task #${task.id} completed round ${task.round_no} (${workerName} -> ${targetLabel})`
+      `task #${task.id} completed round ${task.round_no} (${workerName} -> ${targetLabel})`
     );
     return { task, intentNode, factNode, asset: targetAsset, snapshotId: snapId };
   }
@@ -1236,11 +1236,11 @@ export class ArtexStore {
     req.decision_source = 'human';
     req.decided_by = 'human';
     req.decided_at = nowIso();
-    if (reason) req.reason = reason;
+    if (reason) req.reason = reason.toLowerCase();
     this.addLog(
       'info',
       'intercept',
-      `Operator ${decision} intercept #${id} (${req.tool_name}${req.target_key ? ` -> ${req.target_key}` : ''})`
+      `operator ${decision} intercept #${id} (${req.tool_name}${req.target_key ? ` -> ${req.target_key}` : ''})`
     );
     return req;
   }
@@ -1249,11 +1249,13 @@ export class ArtexStore {
     const id = ++this.nextId.rule;
     const rule: InterceptRule = {
       ...input,
+      name: input.name.toLowerCase(),
+      message: input.message.toLowerCase(),
       id,
       created_at: nowIso(),
     };
     this.interceptRules.set(id, rule);
-    this.addLog('info', 'intercept', `Created ${rule.action} rule #${id} (${rule.match_type}: ${rule.pattern})`);
+    this.addLog('info', 'intercept', `created ${rule.action} rule #${id} (${rule.match_type}: ${rule.pattern})`);
     return rule;
   }
 
@@ -1265,24 +1267,24 @@ export class ArtexStore {
       company_id: input.company_id ?? 1,
       company_source: 'explicit',
       task_ids: input.task_ids ?? [],
-      domain: input.domain,
-      root_domain: input.root_domain ?? input.domain,
+      domain: input.domain?.toLowerCase(),
+      root_domain: (input.root_domain ?? input.domain)?.toLowerCase(),
       ip: input.ip,
       port: input.port,
-      url: input.url,
-      method: input.method,
+      url: input.url?.toLowerCase(),
+      method: input.method?.toLowerCase(),
       service_type: input.service_type,
-      service_name: input.service_name,
+      service_name: input.service_name?.toLowerCase(),
       status_code: input.status_code,
-      page_title: input.page_title,
-      technologies: input.technologies ?? [],
+      page_title: input.page_title?.toLowerCase(),
+      technologies: (input.technologies ?? []).map((t) => t.toLowerCase()),
       tested: false,
       linked_intents: 0,
       linked_findings: 0,
       last_seen: nowIso(),
     };
     this.assets.set(id, asset);
-    this.addLog('info', 'assets', `Added ${asset.type} asset #${id} (${asset.url || asset.domain || asset.ip})`);
+    this.addLog('info', 'assets', `added ${asset.type} asset #${id} (${asset.url || asset.domain || asset.ip})`);
     return asset;
   }
 
@@ -1295,9 +1297,9 @@ export class ArtexStore {
     if (patch.status) finding.status = patch.status as FindingStatus;
     if (patch.report_state) finding.report_state = patch.report_state;
     if (patch.verification_status) finding.verification_status = patch.verification_status;
-    if (patch.verification_note !== undefined) finding.verification_note = patch.verification_note;
-    if (patch.report !== undefined) finding.report = patch.report;
-    this.addLog('info', 'findings', `Updated finding #${id} (status=${finding.status}, report=${finding.report_state})`);
+    if (patch.verification_note !== undefined) finding.verification_note = patch.verification_note.toLowerCase();
+    if (patch.report !== undefined) finding.report = patch.report.toLowerCase();
+    this.addLog('info', 'findings', `updated finding #${id} (status=${finding.status}, report=${finding.report_state})`);
     return finding;
   }
 
@@ -1312,16 +1314,16 @@ export class ArtexStore {
       finding_id: id,
       status: 'completed',
       verdict,
-      notes: notes || 'Operator-triggered retester verification',
+      notes: (notes || 'operator-triggered retester verification').toLowerCase(),
       summary:
         verdict === 'fixed'
-          ? 'Retester replayed bound request; target rejected exploit payload.'
-          : 'Retester replayed bound HTTP evidence; vulnerability remains reproducible.',
+          ? 'retester replayed bound request; target rejected exploit payload.'
+          : 'retester replayed bound http evidence; vulnerability remains reproducible.',
       created_at: nowIso(),
       finished_at: nowIso(),
     };
     finding.retests.unshift(retest);
-    this.addLog('info', 'retester', `Completed retest #${retestId} for finding #${id}: verdict=${verdict}`);
+    this.addLog('info', 'retester', `completed retest #${retestId} for finding #${id}: verdict=${verdict}`);
     return retest;
   }
 
@@ -1335,10 +1337,10 @@ export class ArtexStore {
       source_traffic_id: `tr_replay_${Date.now().toString().slice(-5)}`,
       captured_at: nowIso(),
       source: 'replay',
-      resp_head: `${orig.resp_head}\nX-ARTEX-Replayed-From: ${orig.id}`,
+      resp_head: `${orig.resp_head}\nx-artex-replayed-from: ${orig.id}`,
     };
     this.traffic.set(replayId, copy);
-    this.addLog('info', 'traffic', `Replayed captured exchange ${snapshotId} -> ${replayId} (${orig.method} ${orig.url})`);
+    this.addLog('info', 'traffic', `replayed captured exchange ${snapshotId} -> ${replayId} (${orig.method} ${orig.url})`);
     return copy;
   }
 
@@ -1349,12 +1351,13 @@ export class ArtexStore {
     }
     const profile: LLMProfile = {
       ...input,
+      name: input.name.toLowerCase(),
       id,
       health: { status: 'healthy', fails: 0, trips: 0, last_error: '' },
       created_at: nowIso(),
     };
     this.llmProfiles.set(id, profile);
-    this.addLog('info', 'llm', `Added LLM profile "${profile.name}" (${profile.format} / ${profile.model})`);
+    this.addLog('info', 'llm', `added llm profile "${profile.name}" (${profile.format} / ${profile.model})`);
     return profile;
   }
 }
